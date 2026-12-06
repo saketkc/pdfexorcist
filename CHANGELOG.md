@@ -9,16 +9,21 @@ workflow moves those entries into a dated section.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-06
+
 ### Added
 
-- `dchb1971_statement6` recipe: District Census Handbooks 1971, Town Directory Statement VI (trade,
-  commerce, industry and banking), scans read by OCR, including tables split over facing pages.
-- `town_directory`, `village` and `pca` recipes in the same folder: Town Directory Statements I-VII,
-  Village Directory and Primary Census Abstract of the 1971 handbooks.
+- `pages.find`, `pages.page_texts`, `pages.page_kinds`, `grid.reading` and `charts.read_charts` take
+  an http(s) URL as well as a path, like `extract()` already did.
 
 ### Fixed
 
 - Scans cropped to their print (a picture over at least half of the page) are now turned and levelled.
+- URLs with spaces or non-ASCII characters are percent-encoded before download.
+- Fake-bold text (each character drawn twice, slightly offset) is removed by the same rule in the
+  pdfplumber and pdfium engines: a copy must be within half the character's box, so a real "ll" in
+  small type is kept.
+- Words in fonts under 7.5 pt are no longer joined: the word gap tolerance scales with font size.
 
 ## [0.5.0] - 2026-11-07
 
@@ -199,7 +204,8 @@ Initial release:
 - pdfexorcist also runs in the browser (`web/`) with pyodide at <https://pdfexorcist.in/>
 - pdfexorcist is a new package for extracting tables from pdfs (text and scanned)
 
-[Unreleased]: https://github.com/saketkc/pdfexorcist/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/saketkc/pdfexorcist/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/saketkc/pdfexorcist/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/saketkc/pdfexorcist/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/saketkc/pdfexorcist/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/saketkc/pdfexorcist/compare/v0.2.0...v0.3.0
