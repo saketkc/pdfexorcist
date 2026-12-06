@@ -1,0 +1,37 @@
+# pdfexorcist recipe: IRDAI Form NL-47 (Profile & Performance of Health, PA & Travel Products)
+#
+# Annual public disclosure filed by Indian general and standalone health insurers under
+# IRDAI Circular IRDAI/F&A/CIR/MISC/256/09/2021. One row per insurance product (Health,
+# Personal Accident, Travel) with UIN, lives insured, claims ratios, complaints, renewal
+# rate and policy-age distribution (q = l + m + n + o + p).
+#
+# Try it directly on HDFC ERGO's FY 2025-26 Form NL-47 URL:
+#
+#   pdfexorcist extract "https://customer-portal-assets.hdfcergo.com/documents/NL-47-PROFILE&PERFORMANCEOFHEALTHINSURANCE,PERSONALACCIDENTANDTRAVELINSURANCEPRODUCTS-640951848832.pdf" --recipe irdai_nl47
+#
+# On the fixture:
+#
+#   pdfexorcist extract tests/fixtures/irdai_nl47/hdfc_ergo_nl47_fy25_26.pdf --recipe pdfexorcist/recipes/irdai_nl47/recipe.toml
+
+name = "IRDAI Form NL-47 (Health Insurance Products)"
+description = "Product-level health, personal accident and travel insurance profile and performance (IRDAI Form NL-47, India)"
+sample = "../../../tests/fixtures/irdai_nl47/hdfc_ergo_nl47_fy25_26.pdf"
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # word-box engines for ruled cells
+ocr = false
+
+[parser]
+type = "custom"
+function = "irdai_nl47.py:parse"
+key = ["sno", "col"]
+
+# total policies in force = sum of the five policy-age buckets (q = l + m + n + o + p)
+[[checks]]
+function = "irdai_nl47.py:checks"
+
+[output]
+layout = "table"
+rows = ["sno"]
+columns = "col"
+format = "csv"

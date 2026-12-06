@@ -1,0 +1,47 @@
+# pdfexorcist recipe: Ahmedabad Municipal Corporation (AMC) Malaria & Dengue PAD 2021
+#
+# Extracts three surveillance tables from AMC's Health Malaria Department PAD 2021 (pp. 14-18):
+# - 61-year annual Malaria series (1961 - May 2021): population, blood smears examined,
+#   positive cases, P. falciparum cases, ABER, API, SPR, SFR, PF%
+# - 16-year Dengue Serology (2006 - May 2021): Outdoor Sentinel & Indoor Civil/VS Hospital
+#   serum tested, IgM positives, and percent seropositivity
+# - 13-year 6-Zone Confirmed Dengue IgM Positives (2009 - May 2021)
+#
+# On the fixture:
+#
+#   pdfexorcist extract tests/fixtures/ahmedabad_vbd/amc_malaria_dengue_p14-18.pdf --recipe pdfexorcist/recipes/ahmedabad_vbd/recipe.toml
+
+name = "Ahmedabad AMC Malaria and Dengue surveillance"
+description = "61-year Malaria series (1961-2021), Dengue serology (2006-2021), and 6-zone confirmed Dengue IgM+ (2009-2021) from AMC PAD 2021"
+sample = "../../../tests/fixtures/ahmedabad_vbd/amc_malaria_dengue_p14-18.pdf"
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # word-box engines for ruled cells
+ocr = false
+
+[parser]
+type = "custom"
+function = "ahmedabad_vbd.py:parse"
+key = ["table_type", "year", "zone", "col"]
+
+# Outdoor + Indoor IgM positives equal printed Total IgM positives for every year 2006-2021
+[[checks]]
+column = "col"
+rule = "total_igm_positive = outdoor_igm_positive + indoor_igm_positive"
+by = ["table_type", "year"]
+where = "table_type == 'dengue_serology'"
+name = "dengue_igm = outdoor + indoor"
+
+# All 6 AMC municipal zones add up to the printed Total for every year 2009-2021
+[[checks]]
+column = "zone"
+rule = "Total = rest"
+by = ["table_type", "year", "col"]
+where = "table_type == 'dengue_zone'"
+name = "zones = total"
+
+[output]
+layout = "table"
+rows = ["table_type", "year", "period", "zone"]
+columns = "col"
+format = "csv"

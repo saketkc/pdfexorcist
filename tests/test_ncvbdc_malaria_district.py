@@ -1,4 +1,4 @@
-"""NCVBDC malaria annual report: district rows of every column layout, 2010-2024."""
+"""NCVBDC malaria annual report: district rows of every column layout, 2010-2025."""
 
 import csv
 import json
@@ -44,6 +44,12 @@ def test_blocks_and_checks(results) -> None:
     assert blocks["2018_p1_45"] == ["andhrapadesh", "india"]
     assert blocks["2021_p3_7"] == ["assam", "chhattisgarh"]
     assert blocks["2024_p1"] == ["andhrapradesh", "arunachalpradesh"]
+    assert blocks["2025_p1_2_14"] == [
+        "andamanandnicobarislands",
+        "andhrapradesh",
+        "arunachalpradesh",
+        "india",
+    ]
     for key, (s, _) in results.items():
         failed = {k: v for k, v in s["checks"].items() if k != "lossy value"}
         if key == "2022_p1_49":  # the printed India smears collected: 2 more than the States
@@ -75,6 +81,27 @@ def test_blocks_and_checks(results) -> None:
         ("2023_p1", "andhrapradesh", "1", ["positive", "pf_pct"], ["3675", "88.8"]),
         ("2024_p1", "andhrapradesh", "7", ["district", "tested"], ["Dr. B.R. Ambedkar", "270575"]),
         ("2024_p1", "andhrapradesh", "1", ["positive", "deaths_pf"], ["3693", "1"]),
+        (
+            "2025_p1_2_14",
+            "india",
+            "Total",
+            ["pop", "tested", "positive", "deaths_pv", "deaths_pf"],
+            ["1433224916", "196524931", "233917", "11", "65"],
+        ),
+        (
+            "2025_p1_2_14",
+            "andhrapradesh",
+            "4",
+            ["district", "pop", "others_tested", "positive", "aber"],
+            ["Alluri Sitharama Raju", "659324", "415", "1664", "65.01"],
+        ),
+        (
+            "2025_p1_2_14",
+            "andhrapradesh",
+            "Total",
+            ["pop", "tested", "positive", "aber"],
+            ["53845600", "12898436", "7878", "23.95"],
+        ),
     ],
 )  # fmt: skip
 def test_pinned_rows(results, key: str, block: str, row: str, cols: list, want: list) -> None:

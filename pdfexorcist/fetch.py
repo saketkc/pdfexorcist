@@ -53,6 +53,20 @@ def is_url(text: object) -> bool:
     return isinstance(text, str) and bool(re.match(r"https?://", text, re.I))
 
 
+def resolve_url(pdf: Path | str) -> Path:
+    """Return a local Path, downloading http(s) URLs into the cache."""
+    return download(str(pdf)) if is_url(pdf) else Path(pdf)
+
+
+def _encode_url(url: str) -> str:
+    """Percent-encode unescaped spaces and non-ASCII characters in a URL."""
+    parts = urllib.parse.urlsplit(url.strip())
+    path = urllib.parse.quote(parts.path, safe="/:@!$&'()*+,;=%~-")
+    query = urllib.parse.quote(parts.query, safe="=&?/:@!$'()*+,;%~-")
+    fragment = urllib.parse.quote(parts.fragment, safe="=&?/:@!$'()*+,;%~-")
+    return urllib.parse.urlunsplit((parts.scheme, parts.netloc, path, query, fragment))
+
+
 def download(url: str, folder: Path | None = None) -> Path:
     """Download url into folder or the cache."""
     if folder is None:
@@ -112,6 +126,7 @@ def direct(url: str) -> str:
 
 def _get(opener: urllib.request.OpenerDirector, url: str) -> tuple[bytes, str, str, str]:
     """Get a URL with retries for transient failures."""
+    url = _encode_url(url)
     parts = urllib.parse.urlsplit(url)
     headers = {**HEADERS, "Referer": f"{parts.scheme}://{parts.netloc}/"}
     for attempt in range(TRIES):

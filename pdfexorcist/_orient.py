@@ -43,6 +43,9 @@ def osd(png: bytes) -> tuple[int, float] | None:
     return int(rot.group(1)) % 360, float(conf.group(1))
 
 
+PICTURE_COVER = 0.5  # below pages.COVER: cropped scans leave wide margins
+
+
 def _picture_only(page: Any) -> bool:
     """Whether a page is a picture covering it, without visible text.
 
@@ -51,7 +54,7 @@ def _picture_only(page: Any) -> bool:
     from ._invisible import _hidden_span
     from .pages import is_scan_page
 
-    if not is_scan_page(page):
+    if not is_scan_page(page, PICTURE_COVER):
         return False
     return all(_hidden_span(s) for s in page.get_texttrace())
 

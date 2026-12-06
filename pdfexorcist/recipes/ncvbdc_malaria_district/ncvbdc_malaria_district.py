@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 
 from ncvbdc_malaria_layouts import (
+    DEATHS_PAGE,
+    DNHDD_TOTAL,
     INDIA,
     INTEGER,
     LAYOUTS,
@@ -75,13 +77,31 @@ def _target(pages: list[Page]) -> int:
     return counts.most_common(1)[0][0] if counts else 0
 
 
+def _increasing(xs: list[float], centres: list[float]) -> list[int]:
+    """Columns for xs, strictly increasing, nearest in total distance."""
+    m, n = len(xs), len(centres)
+    dp = [[0.0] * (n + 1)] + [[float("inf")] * (n + 1) for _ in range(m)]
+    for i in range(1, m + 1):
+        for j in range(i, n - (m - i) + 1):
+            dp[i][j] = min(dp[i][j - 1], dp[i - 1][j - 1] + abs(centres[j - 1] - xs[i - 1]))
+    at = []
+    i, j = m, n
+    while i > 0:
+        if dp[i][j] != dp[i][j - 1]:
+            at.append(j - 1)
+            i -= 1
+        j -= 1
+    return at[::-1]
+
+
 def _place(values: list[Value], centres: list[float], n: int) -> list[str | None] | None:
     """Values of a row with blank cells, each at the column whose x is nearest."""
-    if len(centres) != n:
+    if len(centres) != n or not values or len(values) >= n:
         return None
     at = [min(range(n), key=lambda i: abs(centres[i] - x)) for x, _ in values]
     if any(b <= a for a, b in pairwise(at)):
-        return None
+        # pdftotext's grid can push a wide number past a midpoint
+        at = _increasing([x for x, _ in values], centres)
     out: list[str | None] = [None] * n
     for i, (_, v) in zip(at, values, strict=True):
         out[i] = v
@@ -206,7 +226,12 @@ class _Reader:
             m = SERIAL.match(label)
             # a Total row closes its block ("State Total", "0 State Total" in 2017), but
             # "1 Andhra Pradesh Total" is a State's row on the India page (2023)
-            if TOTAL.search(label) and not (m and state_name(m[2])):
+            is_total = (TOTAL.search(label) and not (m and state_name(m[2]))) or (
+                self.n == 36
+                and not m
+                and (INDIA.fullmatch(label.strip()) or DNHDD_TOTAL.search(label))
+            )
+            if is_total:
                 yield from self._close(item.page, m[2] if m else label, values)
                 continue
             serial, name = row_label(item.pending, label)
@@ -225,7 +250,7 @@ class _Reader:
         total = {"page": page_no, "row": "Total", "sno": "", "name": "Total", "values": values}
         for r in [*self.held, *([total] if values is not None else [])]:
             name = r["name"]
-            if LAYOUTS[len(r["values"])][0] == "2024" and r["row"] != "Total":
+            if LAYOUTS[len(r["values"])][0] in ("2024", "2025") and r["row"] != "Total":
                 name = without_state(name, state)
             yield from _cells(r | {"name": name}, block, state)
         self.held = []
@@ -250,9 +275,14 @@ def _cells(r: dict, block: str, state: str) -> Iterator[dict]:
         }
 
 
+def _is_deaths_page(lines: list) -> bool:
+    head = " ".join(" ".join(t for _, t in cells) for cells in lines[:6])
+    return bool(DEATHS_PAGE.search(head))
+
+
 def parse(pages: Iterable[Page]) -> Iterator[dict]:
     """Yield each value keyed by block, row and column."""
-    pages = list(pages)
-    reader = _Reader(_target(pages))
-    for page_no, lines in pages:
+    kept = [(p, lines) for p, lines in pages if not _is_deaths_page(lines)]
+    reader = _Reader(_target(kept))
+    for page_no, lines in kept:
         yield from reader.page(page_no, lines)

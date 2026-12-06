@@ -1,0 +1,37 @@
+# pdfexorcist recipe: Goa DHS NVBDCP surveillance reports (2000-2017)
+#
+# Extracts Malaria, Filaria, Dengue, Japanese Encephalitis and Chikungunya tables from
+# Goa Directorate of Health Services NVBDCP PDFs (annual 2000-2009 compilations,
+# Jan-Jun 2010 matrix, and monthly + YTD reports 2010-2017).
+#
+# On the fixtures:
+#
+#   pdfexorcist extract tests/fixtures/goa_nvbdcp/nvbdcp_aug_dec_17.pdf --recipe pdfexorcist/recipes/goa_nvbdcp/recipe.toml
+#   pdfexorcist extract tests/fixtures/goa_nvbdcp/nvbdcp-stat-2009.pdf --recipe pdfexorcist/recipes/goa_nvbdcp/recipe.toml
+
+name = "Goa DHS NVBDCP vector-borne disease reports"
+description = "Monthly, YTD and annual Goa state Malaria, Filaria, Dengue, JE and Chikungunya surveillance tables (DHS Goa NVBDCP)"
+sample = "../../../tests/fixtures/goa_nvbdcp/nvbdcp_aug_dec_17.pdf"
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # word-box engines for ruled cells
+ocr = false
+
+[parser]
+type = "custom"
+function = "goa_nvbdcp.py:parse"
+key = ["disease", "granularity", "year", "month", "col"]
+
+# Malaria Total cases == Pv + Pf for every annual, monthly and YTD row
+[[checks]]
+column = "col"
+rule = "cases = pv + pf"
+by = ["disease", "granularity", "year", "month"]
+where = "disease == 'Malaria'"
+name = "malaria cases = pv + pf"
+
+[output]
+layout = "table"
+rows = ["disease", "granularity", "year", "month", "period_label"]
+columns = "col"
+format = "csv"

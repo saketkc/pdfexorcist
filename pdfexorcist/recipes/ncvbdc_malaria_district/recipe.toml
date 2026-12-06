@@ -55,14 +55,33 @@ where = "layout in ['2022', '2024']"
 
 [[checks]]
 column = "col"
+rule = "positive = pv + pf + mixed + pm + po"
+by = ["block", "row"]
+where = "layout == '2025'"
+
+[[checks]]
+column = "col"
 rule = "positive = ind_total + imp_total"
 by = ["block", "row"]
-where = "layout in ['2021', '2022', '2024']"
+where = "layout in ['2021', '2022', '2024', '2025']"
 
 [[checks]]
 column = "col"
 rule = "tested = bse + rdt"
 by = ["block", "row"]
+where = "layout != '2025'"
+
+[[checks]]
+column = "col"
+rule = "tested = bse + rdt + others_tested"
+by = ["block", "row"]
+where = "layout == '2025'"
+
+[[checks]]
+column = "col"
+rule = "tested_collected = bsc + rdt_collected + others_collected"
+by = ["block", "row"]
+where = "layout == '2025'"
 
 [output]
 layout = "table"

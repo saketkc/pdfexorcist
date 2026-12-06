@@ -58,7 +58,7 @@ def format_pages(pages: list[int]) -> str:
 
 
 def page_texts(
-    pdf: Path,
+    pdf: Path | str,
     ocr_fallback: bool = False,
     strip: float = STRIP,
     within: Sequence[int] | None = None,
@@ -71,7 +71,9 @@ def page_texts(
     """
     import pymupdf
 
-    with pymupdf.open(pdf) as doc:
+    from .fetch import resolve_url
+
+    with pymupdf.open(resolve_url(pdf)) as doc:
         texts = [page.get_text() for page in doc]
         ocr = set(within or range(1, len(texts) + 1)) if ocr_fallback else set()
         bad = [i for i, t in enumerate(texts) if i + 1 in ocr and not usable(t)]
@@ -105,7 +107,9 @@ def _ocr_top(page: Any, strip: float) -> str:
     ).stdout.decode()
 
 
-def find(pdf: Path, pattern: str, ocr_fallback: bool = True, strip: float = STRIP) -> list[int]:
+def find(
+    pdf: Path | str, pattern: str, ocr_fallback: bool = True, strip: float = STRIP
+) -> list[int]:
     """1-based pages whose text matches pattern (case-insensitive).
 
     A page without usable text is matched on OCR of its top strip (strip x its
@@ -115,7 +119,7 @@ def find(pdf: Path, pattern: str, ocr_fallback: bool = True, strip: float = STRI
 
 
 def pages_matching(
-    pdf: Path,
+    pdf: Path | str,
     start: str | None = None,
     stop: str | None = None,
     match: str | None = None,
@@ -164,12 +168,14 @@ def image_boxes(page: Any) -> list[tuple[Any, dict]]:
     return [(pymupdf.Rect(im["bbox"]) * page.rotation_matrix, im) for im in page.get_image_info()]
 
 
-def page_kinds(pdf: Path, pages: Sequence[int] | None = None) -> list[dict]:
+def page_kinds(pdf: Path | str, pages: Sequence[int] | None = None) -> list[dict]:
     """Return text coverage and dimensions for selected pages."""
     import pymupdf
 
+    from .fetch import resolve_url
+
     out = []
-    with pymupdf.open(pdf) as doc:
+    with pymupdf.open(resolve_url(pdf)) as doc:
         for i in pages or range(1, doc.page_count + 1):
             page = doc[i - 1]
             out.append(
@@ -184,11 +190,11 @@ def page_kinds(pdf: Path, pages: Sequence[int] | None = None) -> list[dict]:
     return out
 
 
-def is_scan_page(page: Any) -> bool:
-    """Whether one picture covers page."""
+def is_scan_page(page: Any, share: float = COVER) -> bool:
+    """Whether one picture covers share of page."""
     # scanners leave a sliver of the page bare (DR22-1-24: 0.3 pt at the top)
     cover = max((abs(box & page.rect) for box, _ in image_boxes(page)), default=0.0)
-    return cover >= COVER * (abs(page.rect) or 1.0)
+    return cover >= share * (abs(page.rect) or 1.0)
 
 
 def is_scan(kinds: Sequence[dict]) -> bool:

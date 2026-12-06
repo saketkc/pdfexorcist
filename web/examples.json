@@ -414,5 +414,69 @@
     "blurb": "Five years side by side, the last provisional; footnote marks glued to values are dropped and the States are checked against the India total.",
     "pdf": "tests/fixtures/nhp_multi_year/nhp_2021_p188_231.pdf",
     "recipe": "nhp_multi_year"
+  },
+  {
+    "id": "karnataka-h1n1",
+    "kicker": "Karnataka HFW | Daily H1N1 Bulletin | October 2023",
+    "title": "Influenza-A (H1N1) by district, lab and year",
+    "blurb": "Four tables inside one ruled grid: 12 sentinel labs, daily/cumulative summary, 30 districts plus BBMP, and the annual series since 2009, each checked against its printed total.",
+    "pdf": "tests/fixtures/karnataka_h1n1/ka_h1n1_2023-10-20.pdf",
+    "recipe": "karnataka_h1n1"
+  },
+  {
+    "id": "ncdc-h1n1",
+    "kicker": "NCDC | IDSP | 2019-2025",
+    "title": "Seasonal Influenza (H1N1) cases and deaths by State",
+    "blurb": "Seven years of State/UT cases and deaths with overflowing cell lines and wrapped totals; every year is checked against the printed Cumulative Total.",
+    "pdf": "tests/fixtures/ncdc_h1n1/ncdc_h1n1_2019_2025.pdf",
+    "recipe": "ncdc_h1n1"
+  },
+  {
+    "id": "nlep-leprosy",
+    "kicker": "DGHS | NLEP Annual Report 2025-26 | Annexures 1.1, 1.4, 7 & 8",
+    "title": "Leprosy incidence, disability, PEP and LCDC by State",
+    "blurb": "Sideways State/UT annexures turned upright: new cases, prevalence, Grade-I/II disability, RFT cured, SDR-PEP contact tracing and LCDC screening, checked against printed India totals.",
+    "pdf": "tests/fixtures/nlep_leprosy/nlep_2025_26_annexures.pdf",
+    "recipe": "nlep_leprosy"
+  },
+  {
+    "id": "nlep-leprosy-district",
+    "kicker": "DGHS | NLEP 2013-14 | District ANCDR",
+    "title": "Leprosy ANCDR and prevalence by district",
+    "blurb": "District-wise population, new cases, ANCDR, prevalence and PR across States, including blank-rate zero-case rows, checked against each State's printed total.",
+    "pdf": "tests/fixtures/nlep_leprosy/nlep_2013_14_ancdr_p1-2.pdf",
+    "recipe": "nlep_leprosy/district"
+  },
+  {
+    "id": "ahmedabad-vbd",
+    "kicker": "AMC | Health Malaria PAD 2021 | pp. 14-18",
+    "title": "61-year Malaria, Dengue serology and 6-zone Dengue",
+    "blurb": "Ahmedabad Municipal Corporation Malaria indicators (1961-2021), Dengue outdoor/indoor serology (2006-2021, incl. unruled bottom row), and 6-zone confirmed IgM+ checked against city totals.",
+    "pdf": "tests/fixtures/ahmedabad_vbd/amc_malaria_dengue_p14-18.pdf",
+    "recipe": "ahmedabad_vbd"
+  },
+  {
+    "id": "punjab-nvbdcp",
+    "kicker": "Punjab Health | NVBDCP | 2007-2013",
+    "title": "District and monthly Malaria and Dengue reports",
+    "blurb": "Monthly 20-district Malaria and Dengue agenda tables (with rotated headers), monthwise state trends, and multi-year district API/ABER/Dengue tables checked against State totals.",
+    "pdf": "tests/fixtures/punjab_nvbdcp/nvbdcp_june_2013.pdf",
+    "recipe": "punjab_nvbdcp"
+  },
+  {
+    "id": "goa-nvbdcp",
+    "kicker": "Goa DHS | NVBDCP | 2000-2017",
+    "title": "Monthly and annual vector-borne disease status",
+    "blurb": "Malaria (Pv/Pf/Total), Filaria, Dengue, Japanese Encephalitis and Chikungunya across annual compilations and monthly/YTD reports (incl. page-split blocks), with Malaria Pv + Pf checks.",
+    "pdf": "tests/fixtures/goa_nvbdcp/nvbdcp_aug_dec_17.pdf",
+    "recipe": "goa_nvbdcp"
+  },
+  {
+    "id": "irdai-nl47-hdfc-ergo",
+    "kicker": "IRDAI | Form NL-47 | HDFC ERGO FY 2025-26",
+    "title": "Health, personal accident and travel insurance products",
+    "blurb": "63 products set in a 3.4 pt table: lives insured, claims and combined ratios, complaints, renewals, and policies by age, including an overflowing product name overprinted on its lives count. Checks that the five policy-age buckets add up to the total.",
+    "pdf": "tests/fixtures/irdai_nl47/hdfc_ergo_nl47_fy25_26.pdf",
+    "recipe": "irdai_nl47"
   }
 ]

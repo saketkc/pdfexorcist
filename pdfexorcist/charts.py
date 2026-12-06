@@ -362,12 +362,13 @@ def read_charts(
     import pymupdf
 
     from ._chart_settings import ChartSettings
+    from .fetch import resolve_url
 
     settings = settings or ChartSettings()
     rows: list[list] = []
     skipped: list[tuple[int, int, str]] = []
     notes: list[str] = []
-    with pymupdf.open(pdf) as doc:
+    with pymupdf.open(resolve_url(pdf)) as doc:
         numbers = list(pages or range(1, doc.page_count + 1))
         drawn: dict[int, int] = {}  # page -> its vector charts
         if settings.kind != "image":

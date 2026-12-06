@@ -14,7 +14,7 @@ from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
-from ._bold import COPY_PT, debold_line, one_value
+from ._bold import debold_line, duplicate_char_ids, one_value, word_tolerance
 from ._registry import register
 from ._spaces import overprinted_spaces
 from .cells import Box, BoxCell, _inside, union
@@ -129,7 +129,7 @@ def pdfplumber_(pdf: Path) -> Iterator[Page]:
     with pdfplumber.open(pdf) as doc:
         for i, raw in enumerate(doc.pages, start=1):
             # fake bold draws a glyph again a fraction of a point off
-            page = raw.filter(_not_in(_space_ids(raw))).dedupe_chars(tolerance=COPY_PT)
+            page = raw.filter(_not_in(_space_ids(raw) | duplicate_char_ids(raw.chars)))
             words = [  # pdfminer reads text drawn outside the page box; poppler doesn't
                 w
                 for w in _plumber_words(page, sideways=raw.rotation % 360 == 0)
@@ -146,20 +146,22 @@ def _plumber_words(page: Any, sideways: bool) -> list[dict]:
     """pdfplumber's words. Text turned a quarter (headings printed sideways, 2024 AMRSN
     Table 2.21) is read along its baseline as whole words, as PyMuPDF and pdfium read it;
     pdfplumber alone would give one word per letter."""
+    t = word_tolerance([float(c["size"]) for c in page.chars if c.get("size", 0) > 0])
+    tol = {"x_tolerance": t, "y_tolerance": t}
     if not sideways:
-        return page.extract_words(use_text_flow=False)
+        return page.extract_words(use_text_flow=False, **tol)
 
     def turn(o: dict) -> float:
         return o["matrix"][1] if o.get("object_type") == "char" else 0.0
 
-    flat = page.filter(lambda o: abs(turn(o)) <= 0.5).extract_words(use_text_flow=False)
+    flat = page.filter(lambda o: abs(turn(o)) <= 0.5).extract_words(use_text_flow=False, **tol)
     up = page.filter(lambda o: o.get("object_type") != "char" or turn(o) > 0.5)
     down = page.filter(lambda o: o.get("object_type") != "char" or turn(o) < -0.5)
 
     # the direction applies whether pdfminer marks the letters upright or not
     def read(p: Any, line: str, char: str) -> list[dict]:
         return p.extract_words(
-            line_dir=line, char_dir=char, line_dir_rotated=line, char_dir_rotated=char
+            line_dir=line, char_dir=char, line_dir_rotated=line, char_dir_rotated=char, **tol
         )
 
     return flat + read(up, "ltr", "btt") + read(down, "rtl", "ttb")

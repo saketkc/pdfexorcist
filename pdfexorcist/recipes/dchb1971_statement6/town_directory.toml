@@ -1,0 +1,27 @@
+# pdfexorcist recipe: Town Directory Statements I-VII, District Census Handbooks 1971
+#
+# Status and growth, physical aspects, municipal finance, amenities, medical and educational
+# facilities, trade and banking, and population by religion, for each town. Give the Town
+# Directory pages. Long output: statement, page, town row, printed column number (row 0 is
+# the column heading).
+#
+#   pdfexorcist extract tests/fixtures/dchb1971_statement6/banswara_town_p38-40.pdf --recipe pdfexorcist/recipes/dchb1971_statement6/town_directory.toml -j 1
+
+name = "District Census Handbook 1971, Town Directory"
+description = "Town Directory Statements I-VII by town (1971 handbooks, read by OCR)"
+sample = "../../../tests/fixtures/dchb1971_statement6/banswara_town_p38-40.pdf"
+
+[engines]
+use = ["tesseract", "ocrmac", "doctr", "indra", "pymupdf"]
+min_agree = 2
+
+[parser]
+type = "custom"
+function = "town_directory.py:parse"
+key = ["statement", "page", "row", "col"]
+
+[output]
+layout = "table"
+rows = ["statement", "page", "row"]
+columns = "col"
+format = "csv"

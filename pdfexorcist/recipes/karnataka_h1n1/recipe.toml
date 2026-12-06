@@ -1,0 +1,68 @@
+# pdfexorcist recipe: Karnataka daily Influenza-A (H1N1) report
+#
+# One-page bulletin from the Directorate of Health and Family Welfare Services, Karnataka:
+# 12 sentinel reporting labs (today's samples and positives), state daily/previous/cumulative
+# testing summary, 30 districts + BBMP (today's and YTD positives and deaths), and the
+# annual Karnataka H1N1 series since 2009 (tests, positives, deaths).
+#
+# On the fixture:
+#
+#   pdfexorcist extract tests/fixtures/karnataka_h1n1/ka_h1n1_2023-10-20.pdf --recipe pdfexorcist/recipes/karnataka_h1n1/recipe.toml
+
+name = "Karnataka H1N1 daily report"
+description = "Influenza-A (H1N1) by district, sentinel lab, daily summary and annual history since 2009 (Karnataka HFW)"
+sample = "../../../tests/fixtures/karnataka_h1n1/ka_h1n1_2023-10-20.pdf"
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # word-box engines for ruled cells
+ocr = false
+
+[parser]
+type = "custom"
+function = "karnataka_h1n1.py:parse"
+key = ["table", "entity", "col"]
+
+# the 30 districts plus BBMP add up to the printed State Total
+[[checks]]
+column = "entity"
+rule = "Total = rest"
+by = ["table", "col"]
+where = "table == 'district'"
+name = "districts = total"
+
+# the 12 sentinel labs add up to the printed lab total
+[[checks]]
+column = "entity"
+rule = "Total = rest"
+by = ["table", "col"]
+where = "table == 'lab'"
+name = "labs = total"
+
+# cumulative samples and positives = today + previous day total
+[[checks]]
+column = "col"
+rule = "cum_samples = day_samples + prev_samples"
+by = ["table", "entity"]
+where = "table == 'summary'"
+name = "cum_samples = day + prev"
+
+[[checks]]
+column = "col"
+rule = "cum_positives = day_positives + prev_positives"
+by = ["table", "entity"]
+where = "table == 'summary'"
+name = "cum_positives = day + prev"
+
+# the annual rows (2009..current year) add up to the printed Pandemic Total
+[[checks]]
+column = "entity"
+rule = "Total = rest"
+by = ["table", "col"]
+where = "table == 'annual'"
+name = "annual = total"
+
+[output]
+layout = "table"
+rows = ["table", "entity"]
+columns = "col"
+format = "csv"

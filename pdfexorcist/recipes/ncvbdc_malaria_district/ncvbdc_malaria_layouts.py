@@ -1,12 +1,23 @@
 """Column layouts of the NCVBDC malaria annual reports, and fixes to a row's reading.
 
 The count of values in a row names its layout: 12 (2010-2016), 8 (2017-2018), 16 (2019),
-20 (2020), 28 (2021), 34 (2022-2023), 37 (2024).
+20 (2020), 28 (2021), 34 (2022-2023), 37 (2024), 36 (2025).
 """
 
 import re
 
 TESTS = ["pop", "bsc", "rdt_collected", "bse", "rdt", "tested_collected", "tested"]
+TESTS_2025 = [
+    "pop",
+    "bsc",
+    "rdt_collected",
+    "others_collected",
+    "bse",
+    "rdt",
+    "others_tested",
+    "tested_collected",
+    "tested",
+]
 RATES_A = ["pf_pct", "aber", "api", "spr", "sfr", "afi"]  # 2010-2016 order
 RATES_B = ["pf_pct", "aber", "api", "spr", "afi", "sfr"]  # 2017 on
 SPECIES = ["pv", "pf", "mixed", "pm", "po", "others"]
@@ -48,6 +59,18 @@ LAYOUTS: dict[int, tuple[str, list[str]]] = {
             *TAIL,
         ],
     ),
+    36: (
+        "2025",
+        [
+            *TESTS_2025,
+            *_cases("ind_", SPECIES[:5]),
+            *_cases("imp_", SPECIES[:5]),
+            *SPECIES[:5],
+            "positive",
+            *RATES_B,
+            *TAIL,
+        ],
+    ),
     37: (
         "2024",
         [
@@ -62,12 +85,18 @@ LAYOUTS: dict[int, tuple[str, list[str]]] = {
     ),
 }
 NOT_COUNTS = {"pop", *RATES_A}
+DEATHS_PAGE = re.compile(r"state\s+wise\s+deaths\s+due\s+to\s+malaria", re.I)
 STATE_TITLE = re.compile(r"\bState\s*:\s*(.+?)\s*$", re.I)
 # "Situation Report of Assam 2017", "Situation Report Andhra Pradesh-2022"; no State: India
 REPORT_TITLE = re.compile(r"Situation\s+Report(?:\s+of)?\b\s*(.*?)\W*(?:(?:19|20)\d\d\b.*)?$", re.I)
-TOTAL = re.compile(r"\btotal\b", re.I)
-INDIA = re.compile(r"\bal+\s*(india|states)|grand total", re.I)
-NOT_STATE = re.compile(r"\b(state|states|total|all|india|grand)\b|\(P\)", re.I)
+_TOTAL = r"(?:\b|(?<=[a-z]))total\b"  # also glued: "AssamTotal"
+TOTAL = re.compile(_TOTAL, re.I)
+INDIA = re.compile(
+    r"\bal+\s*(india|states)|grand total|^\s*india(?:\s+total(?:\s+india)?)?\s*$", re.I
+)
+NOT_STATE = re.compile(_TOTAL + r"|\b(state|states|all|india|grand)\b|\(P\)", re.I)
+# 2025 overprints DNHDD's long name on its Total row
+DNHDD_TOTAL = re.compile(r"the\s+dadra\s+and\s+nagar\s+haveli", re.I)
 # "12 Kurnool", "12. Kurnool", "624Uttar Pradesh Agra" (glued)
 SERIAL = re.compile(r"^(\d{1,3})(?![\d,]|\.\d)\.?\s*(.*)$")
 INTEGER = re.compile(r"^\d{1,3}$")
@@ -78,14 +107,25 @@ NOISE = re.compile(
     r"district|pop\b|pop'n|b\.?s\.?[ce]\b|\bbse\b|collected|examined|positive|indigenous|"
     r"imported|deaths?\b|parameters|p\.?\s?f\.?\s?%|a\.?b\.?e\.?r|\bpv\b|\bpf\b|mixed|"
     r"directorate|national cent|vector borne|sham\s*nath|delhi-110054|page \d+ of|"
-    r"annual report|situation|\bsn\b|\(000|rdt|bsc\+|to malaria|cases\b|f\.no",
+    r"annual report|situation|\bsn\b|\(000|rdt|bsc\+|to malaria|cases\b|f\.no|"
+    r"\bslides\b|\bothers\b|treatme|nt done|\btpr\b|\btfr\b|\bpvd\b|\bpfd\b",
     re.I,
 )
 
 
 def state_name(label: str) -> str:
-    """The State in a Total row's label ("Assam Total" -> "Assam"; "State Total" -> "")."""
-    return " ".join(NOT_STATE.sub(" ", label).split())
+    """The State in a Total row's label ('Assam Total' or 'Assam Total Assam' -> 'Assam')."""
+    if DNHDD_TOTAL.search(label):
+        return "The Dadra And Nagar Haveli And Daman And Diu"
+    words = " ".join(NOT_STATE.sub(" ", label).split()).split()
+    half = len(words) // 2
+    if (
+        half
+        and len(words) % 2 == 0
+        and [w.lower() for w in words[:half]] == [w.lower() for w in words[half:]]
+    ):
+        words = words[:half]
+    return " ".join(words)
 
 
 def without_state(name: str, state: str) -> str:

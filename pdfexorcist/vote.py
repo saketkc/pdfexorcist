@@ -334,10 +334,9 @@ def extract(
         One row per key with its value, status and failed checks; with
         return_readings, (result, Readings).
     """
-    from .fetch import download, is_url
+    from .fetch import resolve_url
 
-    if is_url(pdf):
-        pdf = download(str(pdf))
+    pdf = resolve_url(pdf)
     report = on_engine or (lambda name, event, detail: None)
     readings = []
     kept = Readings()

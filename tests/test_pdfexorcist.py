@@ -172,6 +172,7 @@ def test_indra_uses_cuda_when_onnxruntime_has_it(monkeypatch, cuda):
 
 
 def test_fake_bold():
+    from pdfexorcist._bold import duplicate_char_ids
     from pdfexorcist.rows import group_words, is_value
 
     words = [
@@ -183,6 +184,17 @@ def test_fake_bold():
     assert [t for _, t in group_words(words)[0]] == ["Goa", "17"]
     assert is_value("N.A.")
     assert is_value("2E+05")  # Excel's display of a number too wide for its cell (MCCD 2013)
+    # tiny-font "ll" (0.85 pt apart) stays; a copy 0.2 pt off drops
+    tiny_ll = [
+        {"text": "l", "x0": 10.0, "x1": 10.85, "top": 50.0},
+        {"text": "l", "x0": 10.82, "x1": 11.67, "top": 50.0},
+    ]
+    assert duplicate_char_ids(tiny_ll) == set()
+    fake_bold_l = [
+        {"text": "l", "x0": 10.0, "x1": 11.5, "top": 50.0},
+        {"text": "l", "x0": 10.24, "x1": 11.74, "top": 50.0},
+    ]
+    assert duplicate_char_ids(fake_bold_l) == {id(fake_bold_l[1])}
 
 
 def test_value_with_uncertainty():

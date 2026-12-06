@@ -1,0 +1,66 @@
+# pdfexorcist recipe: DGHS NLEP Annual Report State/UT Annexures (1.1, 1.4, 7, 8)
+#
+# Extracts State/UT indicators from the National Leprosy Eradication Programme (NLEP)
+# Annual Reports (2024-25 and 2025-26):
+# - Annexure 1.1: population, prior prevalence, new cases (PB/MB/Total), prevalence on record
+#   (PB/MB/Total), PR per 10,000, ANCDR per 100,000.
+# - Annexure 1.4: Grade-I & Grade-II disability counts/shares, patients under treatment,
+#   Released From Treatment (RFT cured), other deletions, total deletions.
+# - Annexure 7: contact tracing, eligible contacts, Single Dose Rifampicin (SDR-PEP)
+#   coverage, and Focused Leprosy Campaign (FLC) activity.
+# - Annexure 8: Leprosy Case Detection Campaign (LCDC) active screening proxy (districts,
+#   blocks, enumerated/eligible/screened population, suspects referred/examined, confirmed).
+#
+# On the fixture:
+#
+#   pdfexorcist extract tests/fixtures/nlep_leprosy/nlep_2024_25_ann1_1.pdf --recipe pdfexorcist/recipes/nlep_leprosy/recipe.toml
+
+name = "DGHS NLEP annual report annexures (State/UT)"
+description = "Leprosy new cases, prevalence, disability, RFT, SDR-PEP contact tracing and LCDC screening by State/UT (DGHS NLEP)"
+sample = "../../../tests/fixtures/nlep_leprosy/nlep_2024_25_ann1_1.pdf"
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # word-box engines for sideways-turned ruled tables
+ocr = false
+
+[parser]
+type = "custom"
+function = "nlep_annual.py:parse"
+key = ["annexure", "state", "col"]
+
+# State/UT counts add up to the printed India / Total row within each annexure
+[[checks]]
+column = "state"
+rule = "Total = rest"
+by = ["annexure", "col"]
+where = "kind == 'count'"
+name = "states = total"
+
+# Annexure 1.1 row-level totals
+[[checks]]
+column = "col"
+rule = "new_total = new_pb + new_mb"
+by = ["annexure", "state"]
+where = "annexure == 'ann1_1'"
+name = "new_total = pb + mb"
+
+[[checks]]
+column = "col"
+rule = "prev_total = prev_pb + prev_mb"
+by = ["annexure", "state"]
+where = "annexure == 'ann1_1'"
+name = "prev_total = pb + mb"
+
+# Annexure 1.4 row-level deletions total
+[[checks]]
+column = "col"
+rule = "deleted_total = rft + deleted_other"
+by = ["annexure", "state"]
+where = "annexure == 'ann1_4'"
+name = "deleted_total = rft + other"
+
+[output]
+layout = "table"
+rows = ["annexure", "state"]
+columns = "col"
+format = "csv"

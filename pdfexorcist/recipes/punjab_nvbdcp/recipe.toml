@@ -1,0 +1,49 @@
+# pdfexorcist recipe: Punjab Health NVBDCP surveillance archive (2007-2013)
+#
+# Handles all six Punjab NVBDCP PDF layouts:
+# - Monthwise Trends of Malaria and Dengue (state monthly 2010-2013 + upto Sep totals)
+# - Monthly 20-district Malaria Agenda reports (population, BSC/tested, positive, Pf, MBER)
+# - Monthly 20-district Dengue reports (suspected, confirmed, deaths across 4 periods)
+# - Multi-year 20-district Dengue Cases & Deaths (2008-2011)
+# - Multi-year 20-district Malaria API and ABER (2007-2011)
+# - Multi-year State Malaria (2007-2011) and Chikungunya (2008-2011)
+#
+# On the fixtures:
+#
+#   pdfexorcist extract tests/fixtures/punjab_nvbdcp/nvbdcp_june_2013.pdf --recipe pdfexorcist/recipes/punjab_nvbdcp/recipe.toml
+#   pdfexorcist extract tests/fixtures/punjab_nvbdcp/monthwise_trends_malaria_dengue.pdf --recipe pdfexorcist/recipes/punjab_nvbdcp/recipe.toml
+
+name = "Punjab Health NVBDCP surveillance reports"
+description = "Monthly and annual Punjab state and district Malaria, Dengue and Chikungunya surveillance tables (pbhealth.gov.in NVBDCP)"
+sample = "../../../tests/fixtures/punjab_nvbdcp/nvbdcp_june_2013.pdf"
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # word-box engines for ruled cells
+ocr = false
+
+[parser]
+type = "custom"
+function = "punjab_nvbdcp.py:parse"
+key = ["table_type", "disease", "granularity", "year", "month", "district", "col"]
+
+# All 20 districts add up to the printed State Total on every count column
+[[checks]]
+column = "district"
+rule = "Total = rest"
+by = ["table_type", "disease", "granularity", "year", "month", "col"]
+where = "check_districts == '1'"
+name = "districts = total"
+
+# Monthly state counts add up to the printed annual/YTD Total in Monthwise Trends
+[[checks]]
+column = "month"
+rule = "Total = rest"
+by = ["table_type", "disease", "granularity", "year", "col"]
+where = "table_type == 'monthwise_trends'"
+name = "months = annual total"
+
+[output]
+layout = "table"
+rows = ["table_type", "disease", "granularity", "year", "month", "district"]
+columns = "col"
+format = "csv"

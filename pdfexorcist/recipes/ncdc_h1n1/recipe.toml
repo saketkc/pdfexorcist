@@ -1,0 +1,35 @@
+# pdfexorcist recipe: NCDC Seasonal Influenza (H1N1) State/UT-wise cases and deaths
+#
+# Annual State/UT tables published by the National Centre for Disease Control (IDSP/SHOC):
+# 2010-2017 (16 value columns) and 2019-2025 (14 value columns), each with Cases (C) and
+# Deaths (D) per year and a Cumulative Total row.
+#
+# On the fixture:
+#
+#   pdfexorcist extract tests/fixtures/ncdc_h1n1/ncdc_h1n1_2019_2025.pdf --recipe pdfexorcist/recipes/ncdc_h1n1/recipe.toml
+
+name = "NCDC seasonal influenza (H1N1) by State/UT"
+description = "Annual State/UT-wise Seasonal Influenza A (H1N1) cases and deaths (NCDC / IDSP)"
+sample = "../../../tests/fixtures/ncdc_h1n1/ncdc_h1n1_2019_2025.pdf"
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # word-box engines for ruled cells
+ocr = false
+
+[parser]
+type = "custom"
+function = "ncdc_h1n1.py:parse"
+key = ["state", "year", "measure"]
+
+# the 36 States/UTs add up to the printed Cumulative Total for every year's cases and deaths
+[[checks]]
+column = "state"
+rule = "Total = rest"
+by = ["year", "measure"]
+name = "states = total"
+
+[output]
+layout = "table"
+rows = ["state", "year"]
+columns = "measure"
+format = "csv"

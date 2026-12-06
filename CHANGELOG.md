@@ -9,6 +9,17 @@ workflow moves those entries into a dated section.
 
 ## [Unreleased]
 
+### Added
+
+- `dchb1971_statement6` recipe: District Census Handbooks 1971, Town Directory Statement VI (trade,
+  commerce, industry and banking), scans read by OCR, including tables split over facing pages.
+- `town_directory`, `village` and `pca` recipes in the same folder: Town Directory Statements I-VII,
+  Village Directory and Primary Census Abstract of the 1971 handbooks.
+
+### Fixed
+
+- Scans cropped to their print (a picture over at least half of the page) are now turned and levelled.
+
 ## [0.5.0] - 2026-11-07
 
 ### Added

@@ -1,0 +1,36 @@
+# pdfexorcist recipe: NLEP 2013-14 District-wise ANCDR / Prevalence and Deformity tables
+#
+# Extracts all 657 districts across 35 States/UTs from the archived NLEP district reports:
+# - District wise ANCDR.pdf (5 columns: population, new_cases, ancdr, prevalence, pr)
+# - District wise deformity.pdf (3 columns: population, g2d, g2d_rate_per_million)
+#
+# On the fixture:
+#
+#   pdfexorcist extract tests/fixtures/nlep_leprosy/nlep_2013_14_ancdr_p1-2.pdf --recipe pdfexorcist/recipes/nlep_leprosy/district.toml
+
+name = "NLEP 2013-14 district-wise leprosy ANCDR and deformity"
+description = "District-wise leprosy population, new cases, ANCDR, prevalence, PR and Grade-II deformity (NLEP 2013-14)"
+sample = "../../../tests/fixtures/nlep_leprosy/nlep_2013_14_ancdr_p1-2.pdf"
+
+[engines]
+use = ["pdftotext", "pdfplumber", "pymupdf", "pdfium"]
+ocr = false
+
+[parser]
+type = "custom"
+function = "nlep_district.py:parse"
+key = ["state", "row", "col"]
+
+# each State's districts add up to its printed TOTAL=N row on all count columns
+[[checks]]
+column = "row"
+rule = "Total = rest"
+by = ["state", "col"]
+where = "kind == 'count'"
+name = "districts = State total"
+
+[output]
+layout = "table"
+rows = ["state", "row", "district"]
+columns = "col"
+format = "csv"

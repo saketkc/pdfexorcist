@@ -129,6 +129,18 @@ def test_library_extract_takes_a_link(server, tmp_path, monkeypatch):
     assert (res.status == "verified").sum() == 9
 
 
+def test_url_encoding_and_api_helpers(server, tmp_path, monkeypatch):
+    monkeypatch.setenv("PDFEXORCIST_CACHE", str(tmp_path / "cache"))
+    spaced = tmp_path / "NL 47 report.pdf"
+    spaced.write_bytes((tmp_path / "states.pdf").read_bytes())
+    path = download(f"{server}/NL 47 report.pdf", tmp_path / "dl")
+    assert path.name == "NL 47 report.pdf"
+    assert pdfexorcist.pages_matching(f"{server}/states.pdf", match="Goa") == [1]
+    from pdfexorcist import grid
+
+    assert isinstance(grid.tables(f"{server}/states.pdf"), dict)
+
+
 def test_server_name(server, tmp_path):
     path = download(f"{server}/named", tmp_path)
     assert re.fullmatch(f"Annual Report{STAMP}.pdf", path.name)

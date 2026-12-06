@@ -105,7 +105,9 @@ def reading(pdf: Path) -> Iterator[Path]:
 
 def tables(pdf: Path | str) -> dict[int, list[Table]]:
     """Every ruled table in pdf, by page number (from 1), read once per file."""
-    p = Path(pdf)
+    from .fetch import resolve_url
+
+    p = resolve_url(pdf)
     return _tables(str(p.resolve()), p.stat().st_mtime_ns)
 
 

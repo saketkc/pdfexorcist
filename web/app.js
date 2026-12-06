@@ -147,7 +147,15 @@ function route() {
 const examples = get('examples.json').then((r) => r.json());
 examples
   .then((list) => list.forEach(addExample))
-  .then(route);
+  .then(() => {
+    const link = new URLSearchParams(location.search).get('url');
+    if (link) {
+      $('pdf-url').value = link;
+      openUrl(link);
+    } else {
+      route();
+    }
+  });
 
 // the examples' recipes by their cards, then every other shipped recipe by its own name
 Promise.all([examples, get('recipes.json').then((r) => r.json())]).then(([list, recipes]) => {
@@ -166,6 +174,12 @@ $('mode').onchange = modeChanged;
 
 const file = $('file');
 file.onchange = () => file.files[0] && openFile(file.files[0]);
+const urlForm = $('url-form');
+urlForm.onsubmit = (e) => {
+  e.preventDefault();
+  const u = $('pdf-url').value.trim();
+  if (u) openUrl(u);
+};
 const drop = $('drop');
 drop.ondragover = (e) => {
   e.preventDefault();
@@ -179,28 +193,97 @@ drop.ondrop = (e) => {
   if (f) openFile(f);
 };
 
-async function openFile(f) {
-  if (f.size > MAX_BYTES) {
-    $('engine-status').textContent = `${f.name} is ${mb(f.size)} MB. The limit here is ${mb(MAX_BYTES)} MB; the command-line tool has none.`;
+function setUrlMsg(text, isError = false) {
+  const m = $('url-msg');
+  m.textContent = text;
+  m.classList.toggle('error', isError);
+  m.hidden = !text;
+}
+
+function directUrl(raw) {
+  return raw
+    .replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/(.*)/, 'https://raw.githubusercontent.com/$1/$2')
+    .replace(/^(https:\/\/(?:www\.)?dropbox\.com\/.*?)([?&])dl=0(.*)/, '$1$2dl=1$3');
+}
+
+function nameFromUrl(raw) {
+  try {
+    const seg = decodeURIComponent(new URL(raw).pathname.split('/').filter(Boolean).pop() || '');
+    if (seg) return /\.pdf$/i.test(seg) ? seg : `${seg}.pdf`;
+  } catch {}
+  return 'document.pdf';
+}
+
+async function openUrl(raw) {
+  let target;
+  try {
+    target = new URL(directUrl(raw.trim())).href;
+  } catch {
+    setUrlMsg('Enter a valid http:// or https:// PDF link.', true);
     return;
   }
+  if (!/^https?:\/\//i.test(target)) {
+    setUrlMsg('Only http:// and https:// links are supported.', true);
+    return;
+  }
+  const opts = runOptions((text) => setUrlMsg(text, true));
+  if (!opts) return;
+  const name = nameFromUrl(target);
+  const btn = $('url-go');
+  btn.disabled = true;
+  setUrlMsg('Fetching PDF…');
+  try {
+    let size = 0;
+    const pdf = await bytes(target, (n) => {
+      size += n;
+      if (size > MAX_BYTES) throw new RangeError(tooBig(name, size));
+    });
+    if (pdf.byteLength < 4 || pdf[0] !== 0x25 || pdf[1] !== 0x50 || pdf[2] !== 0x44 || pdf[3] !== 0x46) {
+      setUrlMsg('The link did not return a PDF file.', true);
+      return;
+    }
+    setUrlMsg('');
+    run({ ...opts, kicker: 'From URL', title: name, pdf, name });
+  } catch (e) {
+    setUrlMsg(
+      e instanceof RangeError
+        ? e.message
+        : e instanceof TypeError // fetch gives no reason for a CORS block
+          ? `This server blocked browser downloads (CORS). Run in the CLI instead: pdfexorcist extract "${raw.trim()}"`
+          : `Could not fetch the link (${e.message}).`,
+      true,
+    );
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+const tooBig = (name, size) =>
+  `${name} is ${mb(size)} MB. The limit here is ${mb(MAX_BYTES)} MB; the command-line tool has none.`;
+
+/** The run options set on the page, or null after fail(message). */
+function runOptions(fail) {
   const charts = $('mode').value === 'charts';
   const chosen = engines.ready && !charts ? picked() : undefined;
   if (chosen?.length === 0) { // an empty --engines would run the defaults
-    $('engine-status').textContent = 'Pick the engines to run under Options.';
-    return;
+    fail('Pick the engines to run under Options.');
+    return null;
   }
-  const pdf = new Uint8Array(await f.arrayBuffer());
-  run({
+  return {
     charts,
-    kicker: 'Your PDF',
-    title: f.name,
-    pdf,
-    name: f.name,
     recipe: $('recipe').value || undefined,
     pages: $('pages').value.trim() || undefined,
     engines: chosen,
-  });
+  };
+}
+
+async function openFile(f) {
+  const fail = (text) => { $('engine-status').textContent = text; };
+  if (f.size > MAX_BYTES) return fail(tooBig(f.name, f.size));
+  const opts = runOptions(fail);
+  if (!opts) return;
+  const pdf = new Uint8Array(await f.arrayBuffer());
+  run({ ...opts, kicker: 'Your PDF', title: f.name, pdf, name: f.name });
   file.value = '';
 }
 

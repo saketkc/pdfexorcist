@@ -1,0 +1,27 @@
+# pdfexorcist recipe: Town Directory Statement VI, District Census Handbooks 1971
+#
+# "Trade, Commerce, Industry and Banking, 1969": for each town, the three most important
+# commodities imported, exported and manufactured, and the number of banks and credit
+# societies. The handbooks are scans, so OCR engines read them. Give the Statement VI pages:
+# one page, or both facing pages when the table is split.
+#
+#   pdfexorcist extract tests/fixtures/dchb1971_statement6/allahabad_p27-28.pdf --recipe pdfexorcist/recipes/dchb1971_statement6/recipe.toml -j 1
+
+name = "District Census Handbook 1971, Statement VI"
+description = "Trade, commerce, industry and banking by town, 1969 (Town Directory, read by OCR)"
+sample = "../../../tests/fixtures/dchb1971_statement6/allahabad_p27-28.pdf"
+
+[engines]
+use = ["tesseract", "ocrmac", "doctr", "indra"]
+min_agree = 2
+
+[parser]
+type = "custom"
+function = "dchb1971_statement6.py:parse"
+key = ["page", "row", "column"]
+
+[output]
+layout = "table"
+rows = ["page", "row"]
+columns = "column"
+format = "csv"

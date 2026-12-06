@@ -1,0 +1,29 @@
+# pdfexorcist recipe: Primary Census Abstract, District Census Handbooks 1971
+#
+# Population, castes, literacy and workers by village, read by OCR. Give only pages of this section, from the book's contents.
+# Rows are keyed by the printed village code. A table continued on the facing page is joined by
+# line height. Long output: page, code, printed column number (row 0 is the column heading).
+#
+#   pdfexorcist extract tests/fixtures/dchb1971_statement6/banswara_pca_p140-141.pdf --recipe pdfexorcist/recipes/dchb1971_statement6/pca.toml -j 1
+
+name = "District Census Handbook 1971, Primary Census Abstract"
+description = "Primary Census Abstract: population, castes, literacy and workers by village (1971 handbooks, read by OCR)"
+sample = "../../../tests/fixtures/dchb1971_statement6/banswara_pca_p140-141.pdf"
+
+[engines]
+use = ["tesseract", "ocrmac", "doctr", "indra", "pymupdf"]
+min_agree = 2
+
+[parser]
+type = "custom"
+function = "town_directory.py:parse_pca"
+key = ["statement", "page", "row", "col"]
+
+[[checks]]
+function = "town_directory.py:males_and_females"
+
+[output]
+layout = "table"
+rows = ["statement", "page", "row"]
+columns = "col"
+format = "csv"

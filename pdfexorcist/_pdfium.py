@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from ._bold import COPY_PT
+from ._bold import COPY_PT, is_copy, near, word_tolerance
 from ._registry import register
 from ._spaces import overprinted_spaces
 from .cells import _inside
@@ -55,16 +55,10 @@ def _pdfium_words(page: Any, tp: Any) -> list:
             continue  # generated (zero-width) glyph, or outside the page box
         x0, top, x1, bottom = _displayed(left, b, r, t, rot, w, h)
         gx, gy = int(x0 // COPY_PT), int(top // COPY_PT)
-        near = (
-            k
-            for dx in (-1, 0, 1)
-            for dy in (-1, 0, 1)
-            for k in seen.get((ch, gx + dx, gy + dy), ())
-        )
         # fake bold redraws a glyph a fraction of a point off; ligature letters are neighbours
         if any(
-            abs(kx - x0) < COPY_PT and abs(kt - top) < COPY_PT and j - kj != 1
-            for kx, kt, kj in near
+            is_copy(kx - x0, kt - top, x1 - x0, max(bottom - top, 0.0)) and j - kj != 1
+            for kx, kt, kj in near(seen, ch, gx, gy)
         ):
             continue
         seen.setdefault((ch, gx, gy), []).append((x0, top, j))
@@ -94,9 +88,10 @@ def _pdfium_words(page: Any, tp: Any) -> list:
             runs.append([glyph])
     stray = overprinted_spaces(chars)  # "d u c k": spaces drawn over letters
     chars = [c for c in chars if id(c) not in stray]
+    tol = word_tolerance([c["bottom"] - c["top"] for c in chars if c["bottom"] > c["top"]])
     out = [
         (wd["x0"], wd["x1"], wd["bottom"], wd["text"], wd["top"])
-        for wd, _ in WordExtractor().iter_extract_tuples(chars)
+        for wd, _ in WordExtractor(x_tolerance=tol, y_tolerance=tol).iter_extract_tuples(chars)
     ]
     for run in runs:
         _, x0s, x1s, tops, bottoms, text = zip(*run, strict=True)
