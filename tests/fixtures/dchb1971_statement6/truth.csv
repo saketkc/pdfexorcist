@@ -1,0 +1,31 @@
+fixture,row,town,imported_1,imported_2,imported_3,exported_1,exported_2,exported_3,manufactured_1,manufactured_2,manufactured_3,banks,agricultural_credit_societies,non_agricultural_credit_societies
+banswara_p40,1,Banswara,Cloth,Oils,Sugar,Cotton,Arhar,Sesamum,Agricultural implements,Ginned & pressed cotton,Soapstone powder,6,1,27
+banswara_p40,2,Kushalgarh,Cloth,Sugar,Foodgrains,Cotton,Oil seeds,-,Iron safes,-,-,2,1,9
+cannanore_p26-27,1,Cannanore,Cotton,Beedi leaves,Rice,Textile goods,Hosiery,Beedi,Beedi,Textile goods,Cotton yarn,11,-,-
+cannanore_p26-27,2,Cannanore Cantonment,Cotton,Beedi leaves,Rice,Yarn,Fish,Beedi,Ice,Yarn,Boat,,-,1
+cannanore_p26-27,3,Kanhangad,Rice,Ragi,Tapioca,Fish,Tobacco,Pepper,Cloth,Beedi,Coir,7,1,4
+cannanore_p26-27,4,Kasaragod,Grains,Sugar,Cattle feed,Arecanut,Cashewnut,Dry fish,Tiles,Timber products,Fish oil,7,,7
+cannanore_p26-27,5,Kumbla,Kerosene Oil,Salt,Tea,Coconut,Fish,Cashewnut,Fish curing,Handloom clothes,Coir,2,-,-
+cannanore_p26-27,6,Kuthuparamba,Rice,Cloth,Sugar,Fish,Coconut,Arecanut,Coir,Dry fish,-,3,-,-
+cannanore_p26-27,7,Manjeshwar,Kerosene Oil,Salt,Tea,Fish,Coconut,Beedi,Beedi,Mat,Coir,3,-,-
+cannanore_p26-27,8,Nileshwar,Wheat,Grains,Rice,Pepper,Coconut,Arecanut,Coir,-,-,3,1,4
+cannanore_p26-27,9,Pappinisseri,Fibre,Cloth,Ply-wood,-,-,-,Ply-wood articles,Beedi,Handloom clothes,2,-,10
+cannanore_p26-27,10,Payyannur,Rice,Kerosene Oil,Sugar,Pepper,Rubber,-,Khadi clothes,-,-,5,2,2
+cannanore_p26-27,11,Taliparamba,Rice,Sugar,Kerosene Oil,Pepper,Rubber,Tapioca,Handloom clothes,Potteries,Matches,3,2,7
+cannanore_p26-27,12,Tellicherry,Rice,Kerosene Oil,Sugar,Cotton goods,Hosiery,Beedi,Cloth,Hosiery,Beedi,12,-,2
+cannanore_p26-27,13,Valapattanam,Tea,Tobacco,Sugar,Pepper,Coconut,Ply-wood,Hard board,Ply-wood,Fibre,2,1,-
+satna_p149,1,Maihar,Coal,Cotton,Gud,Lime,Lime Stone,Betel leaves,Lime,Bidi,Bricks,2,-,-
+satna_p149,2,Nagod,Cloth,Tobacco,Petrol,Tendu leaves,Lime Stone,Oil seeds,Bidi,Lime,Bamboo articles,2,1,-
+satna_p149,3,Satna,Coal,Iron,Cloth,Cement,Stone,Cables,Cement,Iron Stick,Capacitor Cables,6,1,2
+satna_p149,4,Unchahara,Metal,Iron,Cloth,Bronze Utensils,Tendu leaves,Wood,Bidi,Charcoal,Bronze Utensils,2,1,-
+mikir_hills_p145,1,Diphu,Rice,Pulses,Cloth,Maize,Cotton,Mustard Seed,Plywood product,-,-,1,1,-
+allahabad_p27-28,1,Allahabad,,,,,,,,,,,,
+allahabad_p27-28,2,Allahabad Cantt.,,,,,,,,,,,,
+allahabad_p27-28,4,Allahabad,Cosmetics,Motor parts,Cycles,Tourches,Silica Sand,Mustard oil,Sugar Mill Machinary,Tourches,Steel Boxes,10,8,44
+allahabad_p27-28,5,Allahabad Cantt.,Food grains,Cloths,Grocery,-,-,-,-,-,-,-,-,-
+allahabad_p27-28,6,Subedarganj Rly. Colony,Food grains,Cloths,Grocery,-,-,-,-,-,-,-,-,-
+allahabad_p27-28,7,Bharatganj,Cloth,Brass Utensils,Grocery,Printed Cloth,-,-,Bidi,Quilt,-,-,1,-
+allahabad_p27-28,8,Mauaima,Threads,Maize,Oilseeds,Handloom Saree,Leather,Bone,Sarees,Mustard Oil,Pran,-,-,-
+allahabad_p27-28,9,Phulpur,Fibre,Tobacco Leaves,Leather,Handloom Cloth,Bidi,Abbaster,Bidi,Handloom Cloth,Alabaster,2,-,-
+allahabad_p27-28,10,Sirsa,Cloth,Brass Utensils,Grocery,-,-,-,-,-,-,-,1,-
+allahabad_p27-28,11,Subedarganj Rly. Colony,,,,,,,,,,,,
