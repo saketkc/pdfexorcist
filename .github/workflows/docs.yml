@@ -9,6 +9,7 @@ on:
       - "docs/**"
       - "pdfexorcist/**"
       - "web/**"
+      - "tests/fixtures/**"
       - "CHANGELOG.md"
       - ".github/workflows/docs.yml"
   push:
@@ -17,6 +18,7 @@ on:
       - "docs/**"
       - "pdfexorcist/**"
       - "web/**"
+      - "tests/fixtures/**"
       - "CHANGELOG.md"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
