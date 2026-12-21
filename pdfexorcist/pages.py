@@ -76,7 +76,11 @@ def page_texts(
     with pymupdf.open(resolve_url(pdf)) as doc:
         texts = [page.get_text() for page in doc]
         ocr = set(within or range(1, len(texts) + 1)) if ocr_fallback else set()
-        bad = [i for i, t in enumerate(texts) if i + 1 in ocr and not usable(t)]
+        bad = [
+            i
+            for i, t in enumerate(texts)
+            if i + 1 in ocr and (not usable(t) or is_outlined_page(doc[i], _ink(t)))
+        ]
         if bad and not shutil.which("tesseract"):
             logger.warning(
                 "%d pages have no usable text; matching their titles needs tesseract", len(bad)
@@ -168,6 +172,11 @@ def image_boxes(page: Any) -> list[tuple[Any, dict]]:
     return [(pymupdf.Rect(im["bbox"]) * page.rotation_matrix, im) for im in page.get_image_info()]
 
 
+def _ink(text: str) -> int:
+    """How many characters of text are not spaces."""
+    return len("".join(text.split()))
+
+
 def page_kinds(pdf: Path | str, pages: Sequence[int] | None = None) -> list[dict]:
     """Return text coverage and dimensions for selected pages."""
     import pymupdf
@@ -178,11 +187,13 @@ def page_kinds(pdf: Path | str, pages: Sequence[int] | None = None) -> list[dict
     with pymupdf.open(resolve_url(pdf)) as doc:
         for i in pages or range(1, doc.page_count + 1):
             page = doc[i - 1]
+            chars = _ink(page.get_text())
             out.append(
                 {
                     "page": i,
-                    "chars": len("".join(page.get_text().split())),
+                    "chars": chars,
                     "scan": is_scan_page(page),
+                    "outlined": is_outlined_page(page, chars),
                     "width": round(page.rect.width, 1),
                     "height": round(page.rect.height, 1),
                 }
@@ -197,9 +208,43 @@ def is_scan_page(page: Any, share: float = COVER) -> bool:
     return cover >= share * (abs(page.rect) or 1.0)
 
 
+GLYPH_MAX_PT = 25.0  # a longer filled path is no outlined glyph
+GLYPH_MIN_PT = 0.5
+OUTLINED_MIN_PATHS = 100
+
+
+def is_outlined_page(page: Any, chars: int) -> bool:
+    """Whether a page with chars characters of text draws most of its text as filled paths.
+
+    Such a page can keep its running header as text.
+    """
+    if chars >= 200:
+        return False
+    need = max(OUTLINED_MIN_PATHS, 3 * chars)
+    glyph_paths = 0
+    for d in page.get_cdrawings():
+        if d.get("fill") is None:
+            continue
+        x0, y0, x1, y1 = d["rect"]
+        if GLYPH_MIN_PT <= max(x1 - x0, y1 - y0) <= GLYPH_MAX_PT:
+            glyph_paths += 1
+            if glyph_paths >= need:
+                return True
+    return False
+
+
 def is_scan(kinds: Sequence[dict]) -> bool:
     """Whether pages read by page_kinds are a scan: no text, and an image across a page."""
     return all(k["chars"] < 20 for k in kinds) and any(k["scan"] for k in kinds)
+
+
+def needs_ocr(kinds: Sequence[dict]) -> bool:
+    """Whether pages read by page_kinds need OCR: scans, or text drawn as outlines."""
+    if is_scan(kinds):
+        return True
+    return any(k["outlined"] for k in kinds) and all(
+        k["outlined"] or k["scan"] or k["chars"] < 20 for k in kinds
+    )
 
 
 def ocr_layer(pdf: Path) -> bool:

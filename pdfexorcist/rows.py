@@ -15,8 +15,8 @@ Page = tuple[int, list[list[Cell]]]
 
 # nc: "no cases" (NFHS-5); 2E+05, #####: Excel's display of a number too wide for its cell
 # read as values so columns stay in place; checks.lossy fails them
-LOSSY_FORMS = r"\d(\.\d+)?E\+\d+|#{3,}|#(REF!|VALUE!|DIV/0!|NAME\?)|\d[\d,]*(\.\d+)?%?\)"
-NUMBER = r"[-−]?\d[\d,]*(?:[.·]\d+)?"
+LOSSY_FORMS = r"\d(\.\d+)?E\+\d+|#{3,}|#(REF!|VALUE!|DIV/0!|NAME\?)|\d+(?:,\d+)*(\.\d+)?%?\)"
+NUMBER = r"[-−]?\d+(?:,\d+)*(?:[.·]\d+)?"
 # 9.20±0.40, 1489±10: a value with its uncertainty is one cell
 UNCERTAIN = rf"{NUMBER}(?:±|\+/-|\+-){NUMBER}%?"
 PLACEHOLDERS = r"\*|-|–|—|\.\.\.?|…|--|na|NA|nc|NC|n/a|N/A|N\.A\.|n\.a\.|#N/A"

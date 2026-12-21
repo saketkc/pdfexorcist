@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from ._deskew import straighten_scans
+from ._fontmetrics import fix_font_metrics
 from ._glyphs import decode_type3
 from ._invisible import drop_invisible
 from ._orient import turn_scans
@@ -13,12 +14,13 @@ from ._upright import upright_pages
 
 
 def clean_pdf(pdf: Path, out_dir: Path, decode_fonts: bool = True, fit_boxes: bool = True) -> Path:
-    """Redraw rules drawn in pieces whole, decode Type3 glyphs, fit page boxes, turn sideways
-    pages upright, drop slanted and invisible text, turn sideways scans upright and level
-    tilted ones; each step writes a copy under out_dir."""
+    """Redraw rules drawn in pieces whole, decode Type3 glyphs, repair oversized font metrics,
+    fit page boxes, turn sideways pages upright, drop slanted and invisible text, turn sideways
+    scans upright and level tilted ones; each step writes a copy under out_dir."""
     pdf = merge_segments(pdf, out_dir / "rules")
     if decode_fonts:
         pdf = decode_type3(pdf, out_dir / "decoded")
+    pdf = fix_font_metrics(pdf, out_dir / "metrics")
     if fit_boxes:
         pdf = fit_page_boxes(pdf, out_dir / "fit")
     pdf = upright_pages(pdf, out_dir / "upright")

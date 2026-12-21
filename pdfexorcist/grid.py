@@ -30,7 +30,7 @@ from .cells import Box, _inside, token_boxes
 _PDF: ContextVar[Path | None] = ContextVar("pdfexorcist_grid_pdf", default=None)
 
 __all__ = ["SNAP", "Table", "Word", "bands", "current_pdf", "reading", "snap", "tables"]
-__all__ += ["in_band", "words", "words_in"]
+__all__ += ["by_line", "columns", "in_band", "row_cells", "text", "words", "words_in"]
 
 SNAP = 2.5  # pt: drawn edges closer than this are one edge
 Word = tuple[str, Box]
@@ -65,20 +65,51 @@ def bands(table: Table) -> list[float]:
     return snap([c[1] for c in table.cells] + [c[3] for c in table.cells])
 
 
+def columns(table: Table) -> list[float]:
+    """The table's column edges: the left and right of every drawn cell, snapped."""
+    return snap([c[0] for c in table.cells] + [c[2] for c in table.cells])
+
+
 def words(lines: Sequence[Sequence]) -> list[Word]:
     """An engine's words on one page that carry a box."""
     return [(t, tb) for line in lines for _, t, tb in token_boxes(line) if tb is not None]
 
 
-def words_in(ws: Sequence[Word], box: Box) -> list[Word]:
-    """The words whose centre lies in box, top to bottom then left to right."""
-    inside = [w for w in ws if _inside(box, *w[1])]
+def words_in(ws: Sequence[Word], box: Box, pad: float = 0.0) -> list[Word]:
+    """The words whose centre lies in box (padded by pad pt), top to bottom then left to right."""
+    target = (box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad)
+    inside = [w for w in ws if _inside(target, *w[1])]
     return sorted(inside, key=lambda w: (round(w[1][1] / 4), w[1][0]))
+
+
+def text(ws: Sequence[Word]) -> str:
+    """The words' texts joined by single spaces."""
+    return " ".join(" ".join(w[0] for w in ws).split())
+
+
+def row_cells(table: Table, band: tuple[float, float]) -> list[Box]:
+    """The drawn cells at band's vertical middle, left to right."""
+    cy = (band[0] + band[1]) / 2
+    return sorted((c for c in table.cells if c[1] <= cy <= c[3]), key=lambda c: c[0])
 
 
 def in_band(ws: Sequence[Word], top: float, bottom: float) -> list[Word]:
     """The words whose centre lies between top and bottom."""
     return [w for w in ws if top <= (w[1][1] + w[1][3]) / 2 <= bottom]
+
+
+def by_line(ws: Sequence[Word], tol: float) -> list[list[Word]]:
+    """Words whose middle is within tol pt of a line's first word, as lines top to bottom."""
+    out: list[list[Word]] = []
+    first = 0.0
+    for w in sorted(ws, key=lambda w: (w[1][1] + w[1][3], w[1][0])):
+        mid = (w[1][1] + w[1][3]) / 2
+        if out and abs(mid - first) <= tol:
+            out[-1].append(w)
+        else:
+            out.append([w])
+            first = mid
+    return [sorted(line, key=lambda w: w[1][0]) for line in out]
 
 
 def current_pdf() -> Path:
@@ -132,6 +163,8 @@ def _tables(path: str, _mtime: int) -> dict[int, list[Table]]:
             found = [
                 Table(cast(Box, tuple(t.bbox)), tuple(cast(Box, tuple(c)) for c in t.cells))
                 for t in page.find_tables(settings)
+                if 0 <= (t.bbox[0] + t.bbox[2]) / 2 <= page.width
+                and 0 <= (t.bbox[1] + t.bbox[3]) / 2 <= page.height
             ]
             if found:
                 out[page_no] = found
@@ -139,6 +172,7 @@ def _tables(path: str, _mtime: int) -> dict[int, list[Table]]:
 
 
 RULE_PT = 2.0  # a filled rectangle thinner than this is a drawn rule, not a cell's shading
+MIN_EDGE_PT = 6.0  # shorter edges are end caps or glyph strokes; they snap tight rows together
 
 
 def _rules(page: Any) -> list[dict]:
@@ -155,23 +189,33 @@ def _rules(page: Any) -> list[dict]:
         return bool(obj.get("stroke")) or min(obj["width"], obj["height"]) < RULE_PT
 
     def dot(obj: dict) -> bool:
-        return max(obj["width"], obj["height"]) <= DOT_PT
+        return (
+            min(obj["width"], obj["height"]) <= RULE_PT
+            and max(obj["width"], obj["height"]) <= DASH_PT
+        )
 
     rects = [r for r in page.rects if not dot(r)]
     keep = [*page.lines, *filter(rule, rects), *filter(rule, page.curves)]
-    edges = [e for obj in keep for e in obj_to_edges(obj)]  # _tables keeps the h and v ones
+    edges = [
+        e for obj in keep for e in obj_to_edges(obj) if max(e["width"], e["height"]) >= MIN_EDGE_PT
+    ]  # _tables keeps the h and v ones
     return edges + _dotted([r for r in page.rects if dot(r)])
 
 
 DOT_PT = 0.6  # a rectangle this small on both sides is a dot of a dotted rule
+DASH_PT = 3.0  # a thin rectangle up to this long is a dash of a dashed rule
+DASH_GAP = 2.0  # pt; largest gap between dots or dashes of one rule
 
 
 def _dotted(dots: list[dict]) -> list[dict]:
-    """Edges from rules drawn as rows or columns of touching dots."""
+    """Edges from rules drawn as rows or columns of dots or short dashes."""
     out: list[dict] = []
     for vertical in (True, False):
         lines: dict[float, list[tuple[float, float]]] = {}
         for d in dots:
+            along, across = (d["height"], d["width"]) if vertical else (d["width"], d["height"])
+            if across > DOT_PT and along - across <= 0.1:  # a square, or a dash the other way
+                continue
             at, span = (
                 (d["x0"], (d["top"], d["bottom"])) if vertical else (d["top"], (d["x0"], d["x1"]))
             )
@@ -180,7 +224,7 @@ def _dotted(dots: list[dict]) -> list[dict]:
             spans.sort()
             lo, hi = spans[0]
             for a, b in [*spans[1:], (math.inf, math.inf)]:
-                if a - hi <= DOT_PT:
+                if a - hi <= DASH_GAP:
                     hi = max(hi, b)
                     continue
                 if hi - lo >= 3:  # pt; shorter runs are specks

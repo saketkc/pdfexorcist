@@ -1,0 +1,53 @@
+# pdfexorcist recipe: Himachal Pradesh Police Monthly Crime Trends
+#
+# "Head-wise cases registered in HP from the last 10 years" (citizenportal.hppolice.gov.in):
+# cases by crime head for each year; the current year counts up to the printed date. Reads the
+# one-page PDFs (to September 2025) and the merged Crime Trends reports.
+#
+# On the fixtures:
+#
+#   pdfexorcist extract tests/fixtures/hp_police_monthly/hp_head_wise_oct_2026.pdf --recipe pdfexorcist/recipes/hp_police_monthly/recipe.toml
+#   pdfexorcist extract tests/fixtures/hp_police_monthly/hp_head_wise_sep_2025.pdf --recipe pdfexorcist/recipes/hp_police_monthly/recipe.toml
+#   pdfexorcist extract tests/fixtures/hp_police_monthly/hp_head_wise_oct_2016.pdf --recipe pdfexorcist/recipes/hp_police_monthly/recipe.toml
+
+name = "Himachal Pradesh Police Monthly Crime Trends"
+description = "Monthly cumulative YTD and 10-year historical head-wise IPC & Local/Special Laws crime counts (citizenportal.hppolice.gov.in)"
+sample = "../../../tests/fixtures/hp_police_monthly/hp_head_wise_oct_2026.pdf"
+
+[pages]
+match = '(?i)HEAD-?WISE\s+CASES\s+REGISTERED\s+IN\s+HP\s+FROM'
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # engines with word boxes
+ocr = false
+
+[parser]
+type = "custom"
+function = "hp_police_monthly.py:parse"
+key = ["cutoff_date", "section", "head", "year"]
+
+[[checks]]
+column = "head"
+rule = "Total IPC = rest"
+by = ["cutoff_date", "year"]
+where = "section == 'IPC' and period == 'ytd'"
+name = "IPC heads = Total IPC (YTD)"
+
+[[checks]]
+column = "head"
+rule = "Total SLL = rest"
+by = ["cutoff_date", "year"]
+where = "section == 'SLL' and period == 'ytd'"
+name = "SLL heads = Total SLL (YTD)"
+
+[[checks]]
+column = "head"
+rule = "Grand Total = Total IPC + Total SLL"
+by = ["cutoff_date", "year"]
+name = "Grand Total = Total IPC + Total SLL"
+
+[output]
+layout = "table"
+rows = ["cutoff_date", "section", "head"]
+columns = "year"
+format = "csv"

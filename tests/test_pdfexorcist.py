@@ -616,3 +616,57 @@ def test_sideways_heading_is_one_word_and_kept(tmp_path):
     assert drop_slanted(pdf, tmp_path / "level") == pdf  # nothing to drop
     words = [t for _, lines in pdfplumber_(pdf) for line in lines for _, t in line]
     assert "TEM" in words
+
+
+def test_outlined_page_detected_and_needs_ocr(tmp_path):
+    import pymupdf
+
+    from pdfexorcist.pages import needs_ocr, page_kinds
+
+    pdf = tmp_path / "outlined.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_text(
+        (250, 820), "Health Dynamics of India (Infrastructure & Human Resources) 2022-23"
+    )
+    shape = page.new_shape()
+    for i in range(250):
+        x = 60 + (i % 30) * 12
+        y = 100 + (i // 30) * 18
+        shape.draw_rect(pymupdf.Rect(x, y, x + 6, y + 9))
+        shape.finish(fill=(0, 0, 0), color=None)
+    shape.commit()
+    doc.save(pdf)
+    kinds = page_kinds(pdf)
+    assert kinds[0]["outlined"] is True
+    assert needs_ocr(kinds) is True
+
+
+def test_erase_vector_rules_blanks_table_grid_only(tmp_path):
+    import pymupdf
+
+    from pdfexorcist._ocr_engines import render_page
+
+    pdf = tmp_path / "ruled.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page(width=300, height=200)
+    shape = page.new_shape()
+    for y in (40, 70, 100, 130, 160):
+        shape.draw_line((30, y), (270, y))
+    for x in (30, 110, 190, 270):
+        shape.draw_line((x, 40), (x, 160))
+    shape.finish(color=(0, 0, 0), width=1.0)
+    shape.commit()
+    page.insert_text((50, 60), "12345")
+    doc.save(pdf)
+    with pymupdf.open(pdf) as d:
+        kept = render_page(d[0], dpi=144, erase_rules=False).image
+        erased = render_page(d[0], dpi=144, erase_rules=True).image
+    # on the rule at x = 110 pt; 144 dpi is 2 px per pt
+    assert kept.getpixel((220, 170))[0] < 100
+    assert erased.getpixel((220, 170)) == (255, 255, 255)
+    # the pixels of 12345
+    ink = sum(
+        1 for px in range(100, 180) for py in range(100, 124) if erased.getpixel((px, py))[0] < 128
+    )
+    assert ink > 20

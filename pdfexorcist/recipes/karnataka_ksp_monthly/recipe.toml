@@ -1,0 +1,37 @@
+# pdfexorcist recipe: Karnataka State Police (KSP) Monthly Crime Review
+#
+# Cases for the month by unit (city commissionerates, districts, railways, state total) and
+# crime head, from https://ksp.karnataka.gov.in/new-page/Monthly%20Crime%20Review/en.
+# Tables: district_review (all months) and major_heads (from August 2023).
+#
+# On the fixture:
+#
+#   pdfexorcist extract tests/fixtures/karnataka_ksp_monthly/ksp_2026_10_sample.pdf --recipe pdfexorcist/recipes/karnataka_ksp_monthly/recipe.toml
+
+name = "Karnataka State Police Monthly Crime Review"
+description = "Unit- and commissionerate-wise monthly crime counts across major IPC/BNS and SLL heads (Karnataka State Police)"
+sample = "../../../tests/fixtures/karnataka_ksp_monthly/ksp_2026_10_sample.pdf"
+
+[pages]
+match = '(?:Crime\s+Head.*DISTRICT[\s-]+WISE\s+REPORTED\s+CASES|DISTRICT[\s-]+WISE\s+REPORTED\s+CASES.*Crime\s+Head|MAJOR\s+HEADS\s+FOR\s+THE\s+MONTH)'
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # engines with word boxes
+ocr = false
+
+[parser]
+type = "custom"
+function = "karnataka_ksp_monthly.py:parse"
+key = ["table", "unit", "col"]
+
+[[checks]]
+column = "unit"
+rule = "Total = rest"
+by = ["table", "col"]
+name = "units = state total"
+
+[output]
+layout = "table"
+rows = ["table", "unit"]
+columns = "col"
+format = "csv"

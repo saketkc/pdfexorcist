@@ -6,10 +6,12 @@ import os
 import shutil
 import subprocess
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ._chart_boxes import _overlap
 from ._registry import OCR_DPI, register, tesseract_words
 from ._text_engines import _words
 from .rows import Page, group_words
@@ -19,19 +21,33 @@ logger = logging.getLogger(__name__)
 UPRIGHT = "pdfexorcist, upright images"  # the producer of a PDF of pages that need no levelling
 
 
+def _corners(x: int, y: int, w: int, h: int, _text: str) -> tuple[int, int, int, int]:
+    """A tesseract word's box as (x0, y0, x1, y1)."""
+    return x, y, x + w, y + h
+
+
 @register("tesseract", default=False)
 def tesseract_(pdf: Path) -> Iterator[Page]:
     """Run Tesseract on rendered pages."""
+    import io
+
     import pymupdf
 
     if not shutil.which("tesseract"):
         raise ImportError("tesseract is not on PATH")
-    scale = 72 / OCR_DPI  # pixels to points; tolerances assume points
     with pymupdf.open(pdf) as doc:
         for i, page in enumerate(doc, start=1):
-            png = page.get_pixmap(dpi=OCR_DPI).tobytes("png")
+            img, scale = _render(page, OCR_DPI)
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
+            read = functools.partial(tesseract_words, buf.getvalue())
+            with ThreadPoolExecutor(2) as pool:
+                block, sparse = pool.map(read, (6, 11))
+            # psm 6 can drop a number centred beside a wrapped label; psm 11 finds it
+            taken = [_corners(*w) for w in block]
+            block += [w for w in sparse if not any(_overlap(_corners(*w), b) for b in taken)]
             words = []
-            for *box, text in tesseract_words(png):
+            for *box, text in block:
                 x, y, w, h = (v * scale for v in box)
                 words.append((x, x + w, y + h, text, y))
             yield i, group_words(words)
@@ -48,7 +64,53 @@ class Rendered:
     dpi: int
 
 
-def render_page(page: Any, dpi: int | None = None, text_dpi: int = OCR_DPI) -> Rendered:
+def _long_thin(r: Any) -> bool:
+    """Whether a rectangle is shaped like a table rule; outlined glyphs are shorter."""
+    return (r.width >= 20 and r.height <= 2.5) or (r.height >= 20 and r.width <= 2.5)
+
+
+def _erase_vector_rules(img: Any, page: Any, dpi: int) -> None:
+    """White out a ruled grid's lines on img, in place; OCR reads them as '|'."""
+    import pymupdf
+    from PIL import ImageDraw
+
+    rot = page.rotation_matrix
+    rules = []
+    for d in page.get_drawings():
+        box = d["rect"] * rot
+        if _long_thin(box):
+            rules.append(box)
+            continue
+        if d.get("color") is None:
+            continue
+        for op, *a in d["items"]:
+            if op == "l":
+                ends = [(a[0] * rot, a[1] * rot)]
+            elif op == "re":
+                q = a[0] * rot
+                ends = [(q.tl, q.tr), (q.bl, q.br), (q.tl, q.bl), (q.tr, q.br)]
+            else:
+                continue
+            rules += filter(_long_thin, (pymupdf.Rect(*e).normalize() for e in ends))
+    across = sum(r.width > r.height for r in rules)
+    if across < 4 or len(rules) - across < 2:
+        return
+    px = dpi / 72
+    pad = max(2, round(0.75 * px))
+    draw = ImageDraw.Draw(img)
+    for r in rules:
+        dx, dy = (0, pad) if r.width > r.height else (pad, 0)
+        x0, y0, x1, y1 = (round(v * px) for v in r)
+        draw.rectangle([x0 - dx, y0 - dy, x1 + dx, y1 + dy], fill="white")
+
+
+def render_page(
+    page: Any,
+    dpi: int | None = None,
+    text_dpi: int = OCR_DPI,
+    *,
+    erase_rules: bool = False,
+) -> Rendered:
     """Render a page at text or native image resolution."""
     from PIL import Image
 
@@ -58,6 +120,8 @@ def render_page(page: Any, dpi: int | None = None, text_dpi: int = OCR_DPI) -> R
         dpi, photo = (native, True) if native else (text_dpi, False)
     pix = page.get_pixmap(dpi=dpi)
     img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    if erase_rules and not photo:
+        _erase_vector_rules(img, page, dpi)
     level = photo and page.parent.metadata.get("producer") != UPRIGHT  # our own pages are level
     angle = _skew(img) if level else 0.0
     return Rendered(_level(img, angle), 72 / dpi, angle, img.size, dpi)
@@ -65,7 +129,7 @@ def render_page(page: Any, dpi: int | None = None, text_dpi: int = OCR_DPI) -> R
 
 def _render(page: Any, dpi: int | None = None) -> tuple[Any, float]:
     """Return a rendered image and its scale."""
-    r = render_page(page, dpi)
+    r = render_page(page, dpi, erase_rules=True)
     return r.image, r.scale
 
 

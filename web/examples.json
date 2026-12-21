@@ -478,5 +478,45 @@
     "blurb": "63 products set in a 3.4 pt table: lives insured, claims and combined ratios, complaints, renewals, and policies by age, including an overflowing product name overprinted on its lives count. Checks that the five policy-age buckets add up to the total.",
     "pdf": "tests/fixtures/irdai_nl47/hdfc_ergo_nl47_fy25_26.pdf",
     "recipe": "irdai_nl47"
+  },
+  {
+    "id": "mumbai-police-monthly",
+    "kicker": "Mumbai Police | Monthly Crime Review | October 2026",
+    "title": "IPC/BNS and Crimes Against Women by head",
+    "blurb": "Registered, detected and YTD crime counts for Brihanmumbai across IPC/BNS and Crime Against Women tables, handling overflowing BNS Sec. 69 labels, wrapped 498-A rows, and blank zero cells. Checks that all heads add up to Total IPC/BNS.",
+    "pdf": "tests/fixtures/mumbai_police_monthly/mumbai_2026_10_p1-2.pdf",
+    "recipe": "mumbai_police_monthly"
+  },
+  {
+    "id": "karnataka-ksp-monthly",
+    "kicker": "Karnataka State Police | Monthly Crime Review | October 2026",
+    "title": "Monthly crime across 6 cities and 33 districts",
+    "blurb": "Rotated 40-unit district and city commissionerate matrices (Bengaluru, Mysuru, Mangaluru, Hubballi-Dharwad, Belagavi, Kalaburagi) across 35 IPC/BNS and SLL crime heads. Checks that all units add up to the Karnataka State total.",
+    "pdf": "tests/fixtures/karnataka_ksp_monthly/ksp_2026_10_sample.pdf",
+    "recipe": "karnataka_ksp_monthly"
+  },
+  {
+    "id": "rajasthan-police-mcr",
+    "kicker": "Rajasthan Police | Monthly Crime Report | October 2026",
+    "title": "Monthly IPC/BNS, SLL and Crimes Against Women (Kruti Dev)",
+    "blurb": "Comparative monthly and YTD counts in legacy Kruti Dev 010 Hindi typography decoded to canonical English heads across IPC/BNS, Special & Local Laws, and Crimes Against Women. Checks that heads add up to Totals across every block.",
+    "pdf": "tests/fixtures/rajasthan_police_mcr/rajasthan_mcr_2026_10_p1_2_4_5.pdf",
+    "recipe": "rajasthan_police_mcr"
+  },
+  {
+    "id": "maharashtra-city-monthly",
+    "kicker": "Maharashtra Police | Monthly Crime Statistics | Navi Mumbai & PCPC",
+    "title": "Monthly crime in Navi Mumbai and Pimpri-Chinchwad (Marathi)",
+    "blurb": "Born-digital Marathi Kruti Dev and ISM/DV-TT monthly comparative statements covering current, previous and prior-year registered and detected cases. Checks every hierarchical subtotal and grand total.",
+    "pdf": "tests/fixtures/maharashtra_city_monthly/navi_mumbai_2026_11.pdf",
+    "recipe": "maharashtra_city_monthly"
+  },
+  {
+    "id": "hp-police-monthly",
+    "kicker": "Himachal Pradesh Police | Monthly Crime Trends | October 2026",
+    "title": "10-year cumulative YTD crime trends across 26 heads",
+    "blurb": "Head-wise IPC/BNS and SLL counts (including NDPS, Excise, Forest and IT Act) across 11 year columns. Checks that IPC and SLL sub-heads add up to Total IPC, Total SLL and Grand Total.",
+    "pdf": "tests/fixtures/hp_police_monthly/hp_head_wise_oct_2026.pdf",
+    "recipe": "hp_police_monthly"
   }
 ]

@@ -1,0 +1,54 @@
+# pdfexorcist recipe: Mumbai Police Monthly Crime Statistics (Brihanmumbai Police)
+#
+# IPC/BNS crime (page 1) and crime against women (page 2), registered and detected, from
+# January 2018: https://mumbaipolice.gov.in/CrimeStatistics
+#
+# On the fixture (October 2026):
+#
+#   pdfexorcist extract tests/fixtures/mumbai_police_monthly/mumbai_2026_10_p1-2.pdf --recipe pdfexorcist/recipes/mumbai_police_monthly/recipe.toml
+
+name = "Mumbai Police Monthly Crime Statistics"
+description = "Monthly IPC/BNS crime heads and Crimes Against Women (Brihanmumbai Police, 2018-present)"
+sample = "../../../tests/fixtures/mumbai_police_monthly/mumbai_2026_10_p1-2.pdf"
+
+[pages]
+select = "1-2"
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # engines with word boxes
+ocr = false
+
+[normalize]
+remove_commas = true
+
+[parser]
+type = "custom"
+function = "mumbai_police_monthly.py:parse"
+key = ["section", "head", "col"]
+
+[[checks]]
+column = "head"
+rule = "Total IPC/BNS = rest"
+by = ["col"]
+where = "section == 'ipc' and col not in ['pct_ytd', 'pct_prev_ytd']"
+name = "IPC heads = Total IPC/BNS"
+
+[[checks]]
+column = "head"
+rule = "Total Rape = Rape (Minor) + Rape (Major)"
+by = ["col"]
+where = "section == 'women' and col not in ['pct_ytd', 'pct_prev_ytd']"
+name = "Rape Minor + Major = Total Rape"
+
+[[checks]]
+column = "head"
+rule = "Total Kidnapping = Kidnapping (Minor) + Kidnapping (Major)"
+by = ["col"]
+where = "section == 'women' and col not in ['pct_ytd', 'pct_prev_ytd']"
+name = "Kidnapping Minor + Major = Total Kidnapping"
+
+[output]
+layout = "table"
+rows = ["section", "head"]
+columns = "col"
+format = "csv"

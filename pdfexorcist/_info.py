@@ -83,6 +83,8 @@ def _paper_size(w: float, h: float) -> str:
 
 
 def _page_kind(k: dict[str, Any]) -> str:
+    if k["outlined"]:
+        return "outlined text"
     if k["chars"] >= 20:
         return "scan + text layer" if k["scan"] else "text"
     return "scan, no text" if k["scan"] else "blank or drawing"
@@ -124,6 +126,7 @@ def show_inspect(file: str, as_json: bool) -> None:
     made_by_ocr = ocr_layer(src)
     text = sum(_page_kind(k) == "text" for k in kinds)
     scans = sum(k["scan"] for k in kinds)
+    outlined = sum(k["outlined"] for k in kinds)
     if made_by_ocr or (scans and scans >= len(kinds) / 2):
         advice, why = (
             f"pdfexorcist extract {cmd_arg(src)} --ocr",
@@ -133,6 +136,12 @@ def show_inspect(file: str, as_json: bool) -> None:
                 if made_by_ocr or any(_page_kind(k) == "scan + text layer" for k in kinds)
                 else "The pages are scanned images: only OCR engines can read them."
             ),
+        )
+    elif outlined and outlined >= text:
+        advice, why = (
+            f"pdfexorcist extract {cmd_arg(src)} --ocr",
+            "The pages draw text as vector outlines without a usable text layer: only OCR "
+            "engines can read them.",
         )
     elif text:
         advice, why = (

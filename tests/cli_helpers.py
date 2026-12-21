@@ -1,9 +1,12 @@
 """CLI runner and a synthetic PDF."""
 
+import json
+import shutil
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pymupdf
 from typer.testing import CliRunner, Result
 
@@ -34,3 +37,13 @@ def make_pdf(path: Path, pages: Sequence[Sequence[tuple]], titles: Sequence[str]
 
 def run(args: list[str], **kw: Any) -> Result:
     return runner.invoke(app, args, **kw)
+
+
+def extract(
+    tmp: Path, fixture: Path, recipe: Path, index: list[str]
+) -> tuple[int, dict, pd.DataFrame]:
+    """Run a recipe on a copy of fixture: exit code, JSON summary, table as text by index."""
+    pdf = Path(shutil.copy(fixture, tmp))
+    r = run(["extract", str(pdf), "--recipe", str(recipe), "--json", "-q"])
+    table = pd.read_csv(pdf.with_suffix(".csv"), dtype=str, keep_default_na=False)
+    return r.exit_code, json.loads(r.stdout), table.set_index(index)

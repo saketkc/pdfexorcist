@@ -1,0 +1,4 @@
+fixture,source_url,report_month,source_pages,note
+mumbai_2020_04_p1-2.pdf,https://mumbaipolice.gov.in/files/Cstat/29.pdf,2020-04,1-2,"April 2020 COVID lockdown bulletin: unruled Page 1 IPC table and ruled 12-col Page 2 Women table with downward-overflowing 509 IPC and u/s 498-A IPC labels."
+mumbai_2023_10_p1-2.pdf,https://mumbaipolice.gov.in/files/Cstat/73.pdf,2023-10,1-2,"October 2023 WPS Spreadsheets bulletin: ruled 14-col Page 1 and 12-col Page 2 with oversized Cambria FontDescriptor metrics (Ascent=3116, Descent=-2463)."
+mumbai_2026_10_p1-2.pdf,https://mumbaipolice.gov.in/files/Cstat/114.pdf,2026-10,1-2,"October 2026 IPC+BNS bulletin: ruled 14-col Page 1 and 12-col Page 2 with BNS Sec 69 horizontal label overflow (Mejor)28 and separate Snatching vs Robbery Chain Snatching rows."

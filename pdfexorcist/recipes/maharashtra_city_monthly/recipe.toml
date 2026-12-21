@@ -1,0 +1,35 @@
+# pdfexorcist recipe: Maharashtra City Police Monthly Crime Statements
+#
+# Registered and detected cases by crime head for Navi Mumbai and Pimpri-Chinchwad: this month,
+# last month and the same month last year; Pimpri-Chinchwad also prints year-to-date counts.
+# Labels are Marathi in legacy fonts; the output has English heads.
+#
+# On the fixtures:
+#
+#   pdfexorcist extract tests/fixtures/maharashtra_city_monthly/navi_mumbai_2026_11.pdf --recipe pdfexorcist/recipes/maharashtra_city_monthly/recipe.toml
+#   pdfexorcist extract tests/fixtures/maharashtra_city_monthly/pcpc_2026_03.pdf --recipe pdfexorcist/recipes/maharashtra_city_monthly/recipe.toml
+
+name = "Maharashtra City Police Monthly Crime Statement"
+description = "Monthly registered and detected crime counts by offence head for Maharashtra Police Commissionerates (Navi Mumbai, Pimpri-Chinchwad)"
+sample = "../../../tests/fixtures/maharashtra_city_monthly/navi_mumbai_2026_11.pdf"
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # engines with word boxes
+ocr = false
+
+[normalize]
+remove_commas = true
+
+[parser]
+type = "custom"
+function = "maharashtra_city_monthly.py:parse"
+key = ["section", "head", "col"]
+
+[[checks]]
+function = "maharashtra_city_monthly.py:checks"
+
+[output]
+layout = "table"
+rows = ["section", "head"]
+columns = "col"
+format = "csv"

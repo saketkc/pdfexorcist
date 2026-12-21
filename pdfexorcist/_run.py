@@ -18,7 +18,7 @@ from ._shipped import resolve_recipe
 from ._ui import EXIT_FAILED, CliError, cmd_arg, plural, refuse_overwrite
 from .checks import lossy, validate
 from .extractors import DEFAULTS, EXTRACTORS
-from .pages import IMAGE_SUFFIXES, is_scan, ocr_layer, page_kinds
+from .pages import IMAGE_SUFFIXES, needs_ocr, ocr_layer, page_kinds
 from .recipe import Recipe, page_list
 from .vote import TooFewReadings, _family, extract
 
@@ -195,7 +195,7 @@ def make_plan(
         if kinds is None or any(p not in kinds for p in read):
             kinds = {k["page"]: k for k in page_kinds(src, read)}
         chosen = [kinds[p] for p in read]
-        scanned = is_scan(chosen)
+        scanned = needs_ocr(chosen)
         if not ocr and not explicit and not rec.families and ocr_layer(src):
             raise CliError(
                 "This PDF's text layer was made by OCR (ocrmypdf), so the text engines all repeat "

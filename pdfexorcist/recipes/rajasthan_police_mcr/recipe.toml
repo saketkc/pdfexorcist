@@ -1,0 +1,34 @@
+# pdfexorcist recipe: Rajasthan Police Monthly Crime Report (MCR)
+#
+# Cases by crime head from January 2011 (https://police.rajasthan.gov.in): IPC/BNS, special and
+# local laws (SLL), crimes against women, and totals from July 2022. Counts are for this month,
+# last month, the same month last year and the year to date. Output heads are in English.
+#
+# On the fixture (October 2026, Pages 1, 2, 4, 5):
+#
+#   pdfexorcist extract tests/fixtures/rajasthan_police_mcr/rajasthan_mcr_2026_10_p1_2_4_5.pdf --recipe pdfexorcist/recipes/rajasthan_police_mcr/recipe.toml
+
+name = "Rajasthan Police Monthly Crime Report"
+description = "Monthly and YTD registered crime counts by IPC/BNS, SLL, Totals, and Crimes Against Women (Rajasthan Police, 2011-present)"
+sample = "../../../tests/fixtures/rajasthan_police_mcr/rajasthan_mcr_2026_10_p1_2_4_5.pdf"
+
+[engines]
+use = ["pdfplumber", "pymupdf", "pdfium"]  # engines with word boxes
+ocr = false
+
+[normalize]
+remove_commas = true
+
+[parser]
+type = "custom"
+function = "rajasthan_police_mcr.py:parse"
+key = ["section", "head", "col"]
+
+[[checks]]
+function = "rajasthan_police_mcr.py:checks"
+
+[output]
+layout = "table"
+rows = ["section", "head"]
+columns = "col"
+format = "csv"
