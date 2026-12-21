@@ -15,6 +15,7 @@ import pandas as pd
 
 from pdfexorcist import check, grid
 from pdfexorcist.checks import Check, total_check
+from pdfexorcist.rows import unrecognized
 
 COLS = ("cases_current", "cases_prev", "cases_prev_yr", "cases_ytd")
 SECTION_ORDER = ("totals", "ipc", "sll", "women")
@@ -502,7 +503,7 @@ def parse(pages: Iterable) -> Iterator[dict]:
             continue
 
         head_order: list[str] = []
-        records: dict[str, dict[str, tuple[str, int]]] = {}
+        records: dict[str, dict[str, list[tuple[str, int]]]] = {}  # a repeated row adds a value
 
         for kind, lt in (("monthly", monthly), ("ytd", ytd)):
             if lt is None:
@@ -515,29 +516,25 @@ def parse(pages: Iterable) -> Iterator[dict]:
                 else:
                     raw_lbl = row[1].strip() or re.sub(r"^\d{1,2}\.?\s*", "", row[0].strip())
                     head = _classify_head(sec, raw_lbl)
-                if head is None:
-                    continue
                 vals = [_clean_int(row[2]), _clean_int(row[3]), _clean_int(row[4])]
                 if all(v is None for v in vals):
                     continue  # blank row
+                if head is None:
+                    head = unrecognized("" if is_cid else raw_lbl)
                 if head not in records:
                     head_order.append(head)
                     records[head] = {}
-                if kind == "monthly":
-                    if vals[2] is not None:
-                        records[head]["cases_current"] = (str(vals[2]), page_no)
-                    if vals[1] is not None:
-                        records[head]["cases_prev"] = (str(vals[1]), page_no)
-                    if vals[0] is not None:
-                        records[head]["cases_prev_yr"] = (str(vals[0]), page_no)
-                elif vals[2] is not None:
-                    records[head]["cases_ytd"] = (str(vals[2]), page_no)
+                names = ("cases_prev_yr", "cases_prev", "cases_current")
+                for col, val in (
+                    zip(names, vals, strict=True) if kind == "monthly" else [("cases_ytd", vals[2])]
+                ):
+                    if val is not None:
+                        records[head].setdefault(col, []).append((str(val), page_no))
 
         for head in head_order:
             cols_map = records[head]
             for col in COLS:
-                if col in cols_map:
-                    val, page_no = cols_map[col]
+                for val, page_no in cols_map.get(col, ()):
                     yield {
                         "section": sec,
                         "head": head,

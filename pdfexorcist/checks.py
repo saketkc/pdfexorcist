@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterable, Sequence
 
 import pandas as pd
 
-from .rows import LOSSY_FORMS
+from .rows import LOSSY_FORMS, UNRECOGNIZED
 
 Check = Callable[[pd.DataFrame], pd.Series]
 
@@ -32,6 +32,20 @@ def lossy(df: pd.DataFrame) -> pd.Series:
     """
     return df["value"].astype(str).str.match(LOSSY)
 
+
+@check("unrecognized")
+def unplaced(df: pd.DataFrame) -> pd.Series:
+    """Fail a cell whose label or value a parser marked with rows.unrecognized().
+
+    extract() always runs it.
+    """
+    fail = pd.Series(False, index=df.index)
+    for name in df.columns.difference(["votes", "sources", "dissent"]):
+        fail |= df[name].astype(str).str.startswith(UNRECOGNIZED)
+    return fail
+
+
+BUILT_IN = (lossy, unplaced)  # run on every extraction
 
 FLOAT_NOISE = 1e-9  # relative; far below any printed rounding
 

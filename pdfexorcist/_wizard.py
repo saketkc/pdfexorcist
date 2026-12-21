@@ -24,7 +24,7 @@ from ._ui import (
 )
 from ._wizard_ask import Asker, _ask_checks, _check_preview, _clean_changes, _preview, _samples
 from ._wizard_toml import CLEAN, Answers, parse_total, render
-from .pages import IMAGE_SUFFIXES, page_kinds, parse_pages
+from .pages import IMAGE_SUFFIXES, needs_ocr, page_kinds, parse_pages
 
 __all__ = ["WizardOptions", "new_recipe"]
 
@@ -114,7 +114,8 @@ def new_recipe(o: WizardOptions) -> None:
             a.match = o.page_text
 
     kinds = {} if is_image else {k["page"]: k for k in page_kinds(src, pages)}
-    scanned = is_image or all(kinds[p]["chars"] < 20 for p in pages)
+    chosen = [] if is_image else [kinds[p] for p in pages]
+    scanned = is_image or needs_ocr(chosen) or all(k["chars"] < 20 for k in chosen)
     a.ocr = (
         True
         if is_image

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from ._prepare import save_copy
+from ._registry import run_tesseract
 
 logger = logging.getLogger(__name__)
 
@@ -25,13 +26,7 @@ OFF = "PDFEXORCIST_TURN_SCANS"  # set to 0 to read scans as they are
 def osd(png: bytes) -> tuple[int, float] | None:
     """Tesseract OSD of a page image: degrees to turn it clockwise, and the confidence."""
     try:
-        out = subprocess.run(
-            ["tesseract", "stdin", "stdout", "--psm", "0"],
-            input=png,
-            capture_output=True,
-            check=True,
-            timeout=60,
-        ).stdout.decode()
+        out = run_tesseract(png, "--psm", "0", timeout=60)
     except (OSError, subprocess.SubprocessError) as e:  # too few characters, or no tesseract
         logger.debug("orientation not detected: %s", e)
         return None

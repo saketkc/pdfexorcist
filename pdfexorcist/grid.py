@@ -172,7 +172,9 @@ def _tables(path: str, _mtime: int) -> dict[int, list[Table]]:
 
 
 RULE_PT = 2.0  # a filled rectangle thinner than this is a drawn rule, not a cell's shading
-MIN_EDGE_PT = 6.0  # shorter edges are end caps or glyph strokes; they snap tight rows together
+MIN_EDGE_PT = (
+    6.0  # shorter unjoined edges are end caps or glyph strokes; they snap tight rows together
+)
 
 
 def _rules(page: Any) -> list[dict]:
@@ -196,19 +198,24 @@ def _rules(page: Any) -> list[dict]:
 
     rects = [r for r in page.rects if not dot(r)]
     keep = [*page.lines, *filter(rule, rects), *filter(rule, page.curves)]
-    edges = [
-        e for obj in keep for e in obj_to_edges(obj) if max(e["width"], e["height"]) >= MIN_EDGE_PT
-    ]  # _tables keeps the h and v ones
-    return edges + _dotted([r for r in page.rects if dot(r)])
+    edges = [e for obj in keep for e in obj_to_edges(obj)]  # _tables keeps the h and v ones
+
+    def long(e: dict) -> bool:
+        return max(e["width"], e["height"]) >= MIN_EDGE_PT
+
+    pieces = _dotted([e for e in edges if not long(e)], PIECE_GAP)
+    dots = _dotted([r for r in page.rects if dot(r)], DASH_GAP)
+    return [*filter(long, edges), *filter(long, pieces), *dots]
 
 
 DOT_PT = 0.6  # a rectangle this small on both sides is a dot of a dotted rule
 DASH_PT = 3.0  # a thin rectangle up to this long is a dash of a dashed rule
 DASH_GAP = 2.0  # pt; largest gap between dots or dashes of one rule
+PIECE_GAP = 3.0  # pt; the same for short lines, as pdfplumber joins them
 
 
-def _dotted(dots: list[dict]) -> list[dict]:
-    """Edges from rules drawn as rows or columns of dots or short dashes."""
+def _dotted(dots: list[dict], gap: float) -> list[dict]:
+    """Edges from rules drawn as rows or columns of pieces up to gap pt apart."""
     out: list[dict] = []
     for vertical in (True, False):
         lines: dict[float, list[tuple[float, float]]] = {}
@@ -224,7 +231,7 @@ def _dotted(dots: list[dict]) -> list[dict]:
             spans.sort()
             lo, hi = spans[0]
             for a, b in [*spans[1:], (math.inf, math.inf)]:
-                if a - hi <= DASH_GAP:
+                if a - hi <= gap:
                     hi = max(hi, b)
                     continue
                 if hi - lo >= 3:  # pt; shorter runs are specks

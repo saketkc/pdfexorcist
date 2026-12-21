@@ -1,5 +1,5 @@
 ---
-description: check, total_check, validate and the built-in lossy check.
+description: check, total_check, validate and the built-in lossy and unplaced checks.
 ---
 
 # Checks
@@ -18,4 +18,12 @@ description: check, total_check, validate and the built-in lossy check.
 
 ```{eval-rst}
 .. autofunction:: pdfexorcist.checks.lossy
+```
+
+```{eval-rst}
+.. autofunction:: pdfexorcist.checks.unplaced
+```
+
+```{eval-rst}
+.. autofunction:: pdfexorcist.rows.unrecognized
 ```

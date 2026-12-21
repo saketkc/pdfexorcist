@@ -36,6 +36,14 @@ def is_value(tok: str) -> bool:
     return bool(VALUE.match(tok))
 
 
+UNRECOGNIZED = "Unrecognized: "
+
+
+def unrecognized(text: str) -> str:
+    """The label or value a parser gives printed text it cannot place; checks.unplaced fails it."""
+    return UNRECOGNIZED + (" ".join(text.split()) or "blank")
+
+
 def label_key(label: str) -> str:
     """Return a case-, spacing-, and punctuation-insensitive label key."""
     return re.sub(r"[^a-z0-9]", "", label.lower())

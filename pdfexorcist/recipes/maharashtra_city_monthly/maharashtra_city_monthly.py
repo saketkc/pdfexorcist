@@ -16,6 +16,7 @@ import pandas as pd
 from pdfexorcist import check, grid
 from pdfexorcist.checks import total_check
 from pdfexorcist.grid import Word
+from pdfexorcist.rows import unrecognized
 
 INT_RE = re.compile(r"^-?\d[\d,]*$")
 # spaces and the DV-TT vowel signs that engines order differently
@@ -417,15 +418,13 @@ def _decode_pcpc_head(sno: str, sig: str, in_part6: bool) -> tuple[str, str] | N
 def _read_row(
     words: list[Word], spans: ColSpans, cols: list[tuple[int, str]], band: tuple[float, float]
 ) -> dict[str, str] | None:
-    """The row's counts by column, "-" where blank; None when a cell is not a count."""
+    """The row's counts by column, "-" where blank; None unless most filled cells are counts."""
     vals: dict[str, str] = {}
     for i, name in cols:
         raw = grid.text(grid.words_in(words, (spans[i][0], band[0], spans[i][1], band[1])))
-        val = _clean_int(raw) if raw else "-"
-        if val is None:
-            return None
-        vals[name] = val
-    return vals
+        vals[name] = (_clean_int(raw) or unrecognized(raw)) if raw else "-"
+    counts = sum(INT_RE.match(v) is not None for v in vals.values())
+    return vals if 2 * counts > sum(v != "-" for v in vals.values()) else None
 
 
 def _is_data_row(fmt: str, vals: dict[str, str]) -> bool:
@@ -442,7 +441,6 @@ def parse(pages: Iterable) -> Iterator[dict]:
     fmt: str | None = None
     active_cols: ColSpans | None = None
     in_part6 = False
-    seen_rows: set[tuple[str, str]] = set()
 
     for page_no, lines in pages:
         words = grid.words(lines)
@@ -476,13 +474,12 @@ def parse(pages: Iterable) -> Iterator[dict]:
                 else:
                     decoded = _decode_pcpc_head(*_extract_pcpc_sno_and_sig(c0, c1), in_part6)
                 if decoded is None:
-                    continue
+                    part = "part_6" if in_part6 else "part_1_5"
+                    section = "ipc" if fmt == "navi_mumbai" else part
+                    decoded = section, unrecognized(f"{c0} {c1}")
                 section, head = decoded
                 if head == "Total IPC/BNS (Part I-V)":
                     in_part6 = True
-                if decoded in seen_rows:
-                    continue
-                seen_rows.add(decoded)
                 for _, col_name in cols:
                     yield {
                         "section": section,

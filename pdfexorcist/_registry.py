@@ -1,5 +1,6 @@
 """Engine registry."""
 
+import os
 import subprocess
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -50,14 +51,22 @@ def register(
     return deco
 
 
-def tesseract_words(png: bytes, psm: int = 6) -> list[tuple[int, int, int, int, str]]:
-    """Tesseract words of a PNG: (left, top, width, height, text) in pixels."""
-    tsv = subprocess.run(
-        ["tesseract", "stdin", "stdout", "--psm", str(psm), "tsv"],
+def run_tesseract(png: bytes, *args: str, timeout: float | None = None) -> str:
+    """Tesseract's output for a PNG."""
+    return subprocess.run(
+        ["tesseract", "stdin", "stdout", *args],
         input=png,
         capture_output=True,
         check=True,
+        timeout=timeout,
+        # callers run several at once; each would also start a thread per core
+        env={**os.environ, "OMP_THREAD_LIMIT": "1"},
     ).stdout.decode()
+
+
+def tesseract_words(png: bytes, psm: int = 6) -> list[tuple[int, int, int, int, str]]:
+    """Tesseract words of a PNG: (left, top, width, height, text) in pixels."""
+    tsv = run_tesseract(png, "--psm", str(psm), "tsv")
     out = []
     for row in tsv.splitlines()[1:]:
         f = row.split("\t")

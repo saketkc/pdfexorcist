@@ -55,7 +55,7 @@ jobs:
   test:
     name: Test ${{ matrix.os }} py${{ matrix.python }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 50 || 30 }} # intel runners run pytest ~2x slower
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -72,9 +72,6 @@ jobs:
           # macOS arm64
           - { os: macos-latest, python: "3.10" }
           - { os: macos-latest, python: "3.13" }
-          # macOS x86_64
-          - { os: macos-15-intel, python: "3.10" }
-          - { os: macos-15-intel, python: "3.13" }
           # Windows x86_64. PYTHONUTF8: else pdftotext output decodes as cp1252;
           # drop once extractors.pdftotext passes encoding="utf-8".
           - { os: windows-latest, python: "3.10", utf8: "1" }
@@ -173,7 +170,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
     env:
       PYTHONUTF8: ${{ matrix.os == 'windows-latest' && '1' || '' }} # see test job
     steps:

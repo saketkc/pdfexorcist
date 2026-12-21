@@ -116,3 +116,16 @@ def test_sideways_scan_end_to_end(tmp_path: Path) -> None:
     assert total[["day_suspected", "day_positive", "cum_suspected", "cum_positive"]].tolist() == [
         "415", "7", "191962", "3551"
     ]  # fmt: skip
+
+
+def test_tesseract_runs_single_threaded(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Several run at once, so each must not start a thread per core."""
+    from pdfexorcist._registry import run_tesseract
+
+    seen = {}
+    monkeypatch.setattr(
+        subprocess, "run", lambda *a, **k: seen.update(k) or SimpleNamespace(stdout=b"")
+    )
+    run_tesseract(b"", "--psm", "6")
+    assert seen["env"]["OMP_THREAD_LIMIT"] == "1"
+    assert "PATH" in seen["env"]

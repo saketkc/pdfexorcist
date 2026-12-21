@@ -11,6 +11,7 @@ from itertools import pairwise
 
 from pdfexorcist import grid
 from pdfexorcist.grid import Word
+from pdfexorcist.rows import unrecognized
 
 COLS: tuple[str, ...] = (
     "reg_current",
@@ -128,9 +129,15 @@ def _clean_int(ws: list[Word]) -> str:
         if _LOSSY_HASH.match(w[0]):
             return w[0]
     nums = [w[0].replace(",", "") for w in ws if _INT_TOKEN.match(w[0])]
-    if not nums:
-        return "0"
-    return "".join(nums)
+    raw = grid.text(ws)
+    if not nums and raw.strip("-–— "):
+        return unrecognized(raw)
+    return "".join(nums) or "0"
+
+
+def _has_counts(cells: list[list[Word]]) -> bool:
+    """Whether a row without a known label is a data row: most cells hold a count."""
+    return 2 * sum(any(_INT_TOKEN.match(w[0]) for w in ws) for ws in cells) > len(cells)
 
 
 def _match_p1(label: str) -> str | None:
@@ -201,7 +208,6 @@ def _parse_ruled(
         return
     hdr_idx, first_col = hdr
     expanded = _expand_glued(words, xs[first_col])
-    seen: set[str] = set()
     group: str | None = None
 
     for top, bot in bands[hdr_idx + 1 :]:
@@ -212,11 +218,15 @@ def _parse_ruled(
             head = _match_p1(lbl_main) or _match_p1(lbl_all)
         else:
             head, group = _match_p2(lbl_main, lbl_all, group)
-        if not head or head in seen:
-            continue
-        seen.add(head)
-        for j, col_name in enumerate(COLS):
-            cell_words = grid.words_in(row, (xs[first_col + j], top, xs[first_col + j + 1], bot))
+        cells = [
+            grid.words_in(row, (xs[first_col + j], top, xs[first_col + j + 1], bot))
+            for j in range(len(COLS))
+        ]
+        if not head:
+            if not _has_counts(cells):
+                continue
+            head = unrecognized(lbl_all)
+        for col_name, cell_words in zip(COLS, cells, strict=True):
             yield {
                 "section": section,
                 "head": head,
@@ -274,16 +284,15 @@ def _parse_unruled_p1(words: list[Word], page_no: int) -> Iterator[dict]:
     right_9 = cx[9] + (cx[9] - cx[8]) * 0.45
     bounds = [left_0, *((a + b) / 2 for a, b in pairwise(cx)), right_9]
 
-    seen: set[str] = set()
     for r in rows:
-        lbl_words = [w for w in r if _cx(w) < left_0]
-        head = _match_p1(grid.text(lbl_words))
-        if not head or head in seen:
-            continue
-        seen.add(head)
-        for j, col_name in enumerate(COLS):
-            lo, hi = bounds[j], bounds[j + 1]
-            cell_words = [w for w in r if lo <= _cx(w) < hi]
+        label = grid.text([w for w in r if _cx(w) < left_0])
+        head = _match_p1(label)
+        cells = [[w for w in r if lo <= _cx(w) < hi] for lo, hi in pairwise(bounds)]
+        if not head:
+            if not _has_counts(cells):
+                continue
+            head = unrecognized(label)
+        for col_name, cell_words in zip(COLS, cells, strict=True):
             yield {
                 "section": "ipc",
                 "head": head,

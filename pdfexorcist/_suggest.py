@@ -57,7 +57,7 @@ def fingerprint(
     import pymupdf
 
     from .extractors import EXTRACTORS
-    from .pages import is_scan, page_kinds
+    from .pages import needs_ocr, page_kinds
     from .vote import _pages
 
     with pymupdf.open(pdf) as doc:
@@ -67,7 +67,7 @@ def fingerprint(
         text = [texts[p - 1] if texts else doc[p - 1].get_text() for p in pages]
     words = Counter(w for t in text for w in WORD.findall(t.lower()))
     kinds = page_kinds(pdf, pages)
-    scanned = [k for k, kind in enumerate(kinds, start=1) if is_scan([kind])]
+    scanned = [k for k, kind in enumerate(kinds, start=1) if needs_ocr([kind])]
     ocr = bool(scanned) and shutil.which("tesseract") is not None
     ocr_text: dict[int, str] = {}
     values: dict[int, int] = {}
@@ -95,7 +95,7 @@ def fingerprint(
         "shapes": dict(shapes),
         "xs": xs,
         "ocr": ocr,
-        "scan": is_scan(kinds),
+        "scan": needs_ocr(kinds),
         "ocr_text": ocr_text,
         "values": values,
         "n_pages": n_pages,

@@ -670,3 +670,11 @@ def test_erase_vector_rules_blanks_table_grid_only(tmp_path):
         1 for px in range(100, 180) for py in range(100, 124) if erased.getpixel((px, py))[0] < 128
     )
     assert ink > 20
+
+
+def test_outlined_page_with_many_glyphs_per_path():
+    from pdfexorcist.pages import needs_ocr, page_kinds
+
+    states = Path(__file__).parent / "fixtures" / "nfhs6_state"
+    assert needs_ocr(page_kinds(states / "nfhs6_tamil_nadu_p115.pdf"))
+    assert not any(k["outlined"] for k in page_kinds(states / "nfhs6_bihar_p43-45.pdf"))

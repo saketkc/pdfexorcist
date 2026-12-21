@@ -8,6 +8,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from ._registry import run_tesseract
+
 logger = logging.getLogger(__name__)
 
 _RANGE = re.compile(r"^(\d+)?\s*(-)?\s*(\d+)?$")
@@ -106,9 +108,10 @@ def _ocr_top(page: Any, strip: float) -> str:
         page.rect.x0, page.rect.y0, page.rect.x1, page.rect.y0 + strip * page.rect.height
     )
     png = page.get_pixmap(dpi=200, clip=clip, colorspace=pymupdf.csGRAY).tobytes("png")
-    return subprocess.run(
-        ["tesseract", "stdin", "stdout", "--psm", "6"], input=png, capture_output=True, check=False
-    ).stdout.decode()
+    try:
+        return run_tesseract(png, "--psm", "6")
+    except subprocess.CalledProcessError as e:  # keep what it read
+        return e.stdout.decode()
 
 
 def find(
@@ -211,6 +214,8 @@ def is_scan_page(page: Any, share: float = COVER) -> bool:
 GLYPH_MAX_PT = 25.0  # a longer filled path is no outlined glyph
 GLYPH_MIN_PT = 0.5
 OUTLINED_MIN_PATHS = 100
+OUTLINED_MIN_CURVES = 1000  # of a page whose glyphs share a few paths
+OUTLINED_MAX_CHARS = 1000  # a page with more text than this has a text layer
 
 
 def is_outlined_page(page: Any, chars: int) -> bool:
@@ -218,18 +223,22 @@ def is_outlined_page(page: Any, chars: int) -> bool:
 
     Such a page can keep its running header as text.
     """
-    if chars >= 200:
+    if chars >= OUTLINED_MAX_CHARS:
         return False
-    need = max(OUTLINED_MIN_PATHS, 3 * chars)
-    glyph_paths = 0
+    need_paths = max(OUTLINED_MIN_PATHS, 3 * chars)
+    need_curves = max(OUTLINED_MIN_CURVES, 20 * chars)
+    paths = curves = 0
     for d in page.get_cdrawings():
         if d.get("fill") is None:
             continue
         x0, y0, x1, y1 = d["rect"]
         if GLYPH_MIN_PT <= max(x1 - x0, y1 - y0) <= GLYPH_MAX_PT:
-            glyph_paths += 1
-            if glyph_paths >= need:
-                return True
+            paths += 1
+        for op, a, *_, b in d["items"]:
+            if op == "c" and max(abs(b[0] - a[0]), abs(b[1] - a[1])) <= GLYPH_MAX_PT:
+                curves += 1
+        if paths >= need_paths or curves >= need_curves:
+            return True
     return False
 
 

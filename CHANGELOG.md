@@ -9,6 +9,37 @@ workflow moves those entries into a dated section.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-21
+
+### Added
+
+- Recipes for monthly police crime statistics, one row per crime head and count, with English heads:
+  - `mumbai_police_monthly`: Mumbai Police (2018 on), IPC/BNS crime and crime against women.
+  - `karnataka_ksp_monthly`: Karnataka State Police Monthly Crime Review by unit.
+  - `maharashtra_city_monthly`: Navi Mumbai and Pimpri-Chinchwad police, from Marathi legacy fonts.
+  - `rajasthan_police_mcr`: Rajasthan Police Monthly Crime Report (2011 on).
+  - `hp_police_monthly`: Himachal Pradesh Police cases by head for the last 10 years.
+- Pages that draw their text as outlines are detected: `inspect` shows them as "outlined text"
+  (`outlined` in `--json`), and `extract`, `recipe suggest` and the wizard treat them as needing OCR.
+- `rows.unrecognized` marks a label or value a parser cannot place as "Unrecognized: ...", and every
+  run lists such cells in the `failed` column (`checks.unplaced`). The police recipes use it for new
+  crime heads and unreadable counts; two rows with the same head and different counts are unresolved.
+- `grid.by_line`, `grid.columns`, `grid.row_cells`, `grid.text`, and a `pad` for `grid.words_in`.
+
+### Changed
+
+- The `tesseract` engine also reads each page in sparse-text mode, which finds numbers centred beside
+  wrapped labels. OCR engines no longer see the lines of a ruled table, which they read as "|".
+- Each `tesseract` process uses one thread, since several run at once.
+
+### Fixed
+
+- Fonts that declare a far too tall ascent, descent or bounding box (WPS Spreadsheets with Cambria)
+  no longer make engines merge neighbouring rows.
+- `grid.tables` finds tables ruled in short dashes, keeps tight rows apart on pages with outlined
+  text, and ignores tables drawn off the page.
+- Digits with a trailing or doubled comma ("12,") are no longer read as a number.
+
 ## [0.6.0] - 2026-12-06
 
 ### Added
@@ -204,7 +235,8 @@ Initial release:
 - pdfexorcist also runs in the browser (`web/`) with pyodide at <https://pdfexorcist.in/>
 - pdfexorcist is a new package for extracting tables from pdfs (text and scanned)
 
-[Unreleased]: https://github.com/saketkc/pdfexorcist/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/saketkc/pdfexorcist/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/saketkc/pdfexorcist/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/saketkc/pdfexorcist/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/saketkc/pdfexorcist/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/saketkc/pdfexorcist/compare/v0.3.0...v0.4.0

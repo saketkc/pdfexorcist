@@ -16,7 +16,7 @@ from ._progress import EngineProgress as EngineProgress  # used via _run by call
 from ._registry import lab_families, one_per_lab
 from ._shipped import resolve_recipe
 from ._ui import EXIT_FAILED, CliError, cmd_arg, plural, refuse_overwrite
-from .checks import lossy, validate
+from .checks import BUILT_IN, validate
 from .extractors import DEFAULTS, EXTRACTORS
 from .pages import IMAGE_SUFFIXES, needs_ocr, ocr_layer, page_kinds
 from .recipe import Recipe, page_list
@@ -212,8 +212,8 @@ def make_plan(
         if not ocr:
             if scanned:
                 raise CliError(
-                    "These pages are scanned images without a text layer, so the text engines "
-                    "would find nothing.",
+                    "These pages are scanned images without a text layer, or draw their text as "
+                    "outlines, so the text engines would find nothing.",
                     f"Read them with OCR engines: pdfexorcist extract {cmd_arg(src)} --ocr",
                 )
             notes.append("An image can only be read by OCR engines, so --ocr is on.")
@@ -332,7 +332,9 @@ def run(
                     code=EXIT_FAILED,
                 )
     ok = res.status == "verified"  # again: postprocess may have changed values
-    res["failed"] = validate(res[ok], [*checks, lossy])["failed"].reindex(res.index, fill_value="")
+    res["failed"] = validate(res[ok], [*checks, *BUILT_IN])["failed"].reindex(
+        res.index, fill_value=""
+    )
     res.attrs["checks_run"] = [c.__name__ for c in checks]
     if plan.pages and "page" in res.columns:
         orig = dict(enumerate(plan.pages, start=1))

@@ -9,6 +9,7 @@ from itertools import pairwise
 
 from pdfexorcist import grid
 from pdfexorcist.grid import Word
+from pdfexorcist.rows import unrecognized
 
 YEAR_RE = re.compile(r"^(?:19|20)\d{2}$")
 INT_RE = re.compile(r"^\d[\d,]*$")
@@ -85,7 +86,7 @@ def _clean_int(raw: str) -> str | None:
         return "0" if s.lower() == "nil" else None
     if INT_RE.fullmatch(s):
         return str(int(s))
-    return None
+    return unrecognized(raw)
 
 
 def _parse_head_wise_table(table: grid.Table, words: list[Word], page_no: int) -> Iterator[dict]:
@@ -120,7 +121,6 @@ def _parse_head_wise_table(table: grid.Table, words: list[Word], page_no: int) -
 
     first_year_x0 = year_cols[0][1]
     section = "IPC"
-    seen: set[tuple[str, str]] = set()
 
     for band in bands[hdr_band_idx + 1 :]:
         cells = grid.row_cells(table, band)
@@ -145,11 +145,9 @@ def _parse_head_wise_table(table: grid.Table, words: list[Word], page_no: int) -
 
         head = _canon_head(" ".join(cand), section)
         if head is None:
-            continue
+            head = unrecognized(" ".join(cand))
 
         row_section = "Grand Total" if head == "Grand Total" else section
-        if (row_section, head) in seen:
-            continue
 
         row = grid.in_band(words, band[0] - 1.0, band[1] + 1.0)
         row_vals: list[tuple[str, str]] = []
@@ -161,7 +159,6 @@ def _parse_head_wise_table(table: grid.Table, words: list[Word], page_no: int) -
         if not row_vals:
             continue
 
-        seen.add((row_section, head))
         for yr_str, val in row_vals:
             period = "ytd" if int(yr_str) == report_year else "annual"
             yield {

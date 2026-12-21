@@ -14,7 +14,7 @@ from ._clean import clean_pdf, cut
 from ._families import _family, _family_vote, default_min_agree
 from ._prepare import _pages, as_pdf, fit_page_boxes
 from ._registry import IN_PROCESS, lab_families
-from .checks import Check, lossy, validate
+from .checks import BUILT_IN, Check, validate
 from .extractors import DEFAULTS, EXTRACTORS
 from .pages import ocr_layer
 from .readings import Readings
@@ -394,5 +394,7 @@ def extract(
         raise TooFewReadings(f"{len(voters)} independent readings produced output; need >= {need}")
     res = vote(pd.concat(readings, ignore_index=True), key, min_agree, min_unopposed, families)
     ok = res.status == "verified"
-    res["failed"] = validate(res[ok], [*checks, lossy])["failed"].reindex(res.index, fill_value="")
+    res["failed"] = validate(res[ok], [*checks, *BUILT_IN])["failed"].reindex(
+        res.index, fill_value=""
+    )
     return (res, kept) if return_readings else res

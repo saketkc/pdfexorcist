@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pymupdf
+import pytest
 
 from pdfexorcist import grid
 
@@ -72,7 +73,7 @@ def test_dotted_micro_rect_gap_threshold() -> None:
         {"x0": 13.0, "x1": 14.44, "top": 50.0, "bottom": 50.48, "width": 1.44, "height": 0.48},
         {"x0": 16.0, "x1": 17.44, "top": 50.0, "bottom": 50.48, "width": 1.44, "height": 0.48},
     ]
-    edges = grid._dotted(dashes_close)
+    edges = grid._dotted(dashes_close, grid.DASH_GAP)
     assert len(edges) == 1
     assert edges[0]["orientation"] == "h"
     assert edges[0]["x0"] == 10.0 and edges[0]["x1"] == 17.44
@@ -81,7 +82,7 @@ def test_dotted_micro_rect_gap_threshold() -> None:
         {"x0": 10.0, "x1": 11.44, "top": 50.0, "bottom": 50.48, "width": 1.44, "height": 0.48},
         {"x0": 15.0, "x1": 16.44, "top": 50.0, "bottom": 50.48, "width": 1.44, "height": 0.48},
     ]
-    assert grid._dotted(dashes_far) == []
+    assert grid._dotted(dashes_far, grid.DASH_GAP) == []
 
 
 def test_insp_dotted_fixture_preserved() -> None:
@@ -98,7 +99,7 @@ def test_dotted_rejects_filled_squares_larger_than_dot_pt() -> None:
         {"x0": 12.5, "x1": 14.0, "top": 50.0, "bottom": 51.5, "width": 1.5, "height": 1.5},
         {"x0": 15.0, "x1": 16.5, "top": 50.0, "bottom": 51.5, "width": 1.5, "height": 1.5},
     ]
-    assert grid._dotted(squares) == []
+    assert grid._dotted(squares, grid.DASH_GAP) == []
 
 
 def test_shared_helpers_text_row_cells_and_padded_words_in() -> None:
@@ -144,6 +145,27 @@ def test_offpage_spread_table_ignored(tmp_path: Path) -> None:
     found = grid.tables(pdf)
     assert 1 in found and len(found[1]) == 1
     assert found[1][0].bbox[0] >= 0.0
+
+
+@pytest.mark.parametrize("piece, gap", [(4.0, 0.0), (5.0, 1.5), (2.0, 1.0)])
+def test_rules_drawn_in_short_lines_are_joined(tmp_path: Path, piece: float, gap: float) -> None:
+    """Pieces shorter than MIN_EDGE_PT still form a rule."""
+    pdf = tmp_path / "pieces.pdf"
+    xs, ys = (60.0, 160.0, 260.0, 360.0), (60.0, 100.0, 140.0, 180.0)
+    with pymupdf.open() as doc:
+        shape = doc.new_page(width=500, height=300).new_shape()
+        for i in range(int((xs[-1] - xs[0]) / (piece + gap)) + 1):
+            x = xs[0] + i * (piece + gap)
+            for y in ys:
+                shape.draw_line((x, y), (min(x + piece, xs[-1]), y))
+        for i in range(int((ys[-1] - ys[0]) / (piece + gap)) + 1):
+            y = ys[0] + i * (piece + gap)
+            for x in xs:
+                shape.draw_line((x, y), (x, min(y + piece, ys[-1])))
+        shape.finish(color=(0, 0, 0), width=0.7)
+        shape.commit()
+        doc.save(pdf)
+    assert [len(t.cells) for t in grid.tables(pdf)[1]] == [9]
 
 
 def test_tight_rows_with_glyph_strokes_not_collapsed(tmp_path: Path) -> None:

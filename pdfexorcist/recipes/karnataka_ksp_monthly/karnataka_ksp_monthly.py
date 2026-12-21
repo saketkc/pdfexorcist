@@ -11,7 +11,7 @@ from itertools import pairwise
 from pdfexorcist import grid
 from pdfexorcist.cells import Box
 from pdfexorcist.grid import Word
-from pdfexorcist.rows import label_key
+from pdfexorcist.rows import label_key, unrecognized
 
 INT_RE = re.compile(r"\d+(?:(?:,\s*|\s+)\d+)*")
 INDEX_RE = re.compile(r"c\s*o\s*n\s*t\s*e\s*n\s*t\s*s", re.I)
@@ -168,9 +168,11 @@ def _canonical_head(raw: str) -> str | None:
 
 
 def _int_value(words: list[Word], box: Box) -> str | None:
+    """The cell's count; None when blank."""
     raw = grid.text(grid.words_in(words, box))
-    m = INT_RE.search(raw)
-    return re.sub(r"[,\s]+", "", m.group(0)) if m else None
+    if not raw.strip("-–— "):
+        return None
+    return re.sub(r"[,\s]+", "", raw) if INT_RE.fullmatch(raw) else unrecognized(raw)
 
 
 def _vertical_cell_text(words: list[Word], box: Box) -> str:
@@ -210,17 +212,13 @@ def _parse_district_review(table: grid.Table, words: list[Word], page_no: int) -
     if hdr_idx is None:
         return
 
-    seen_heads: set[str] = set()
     for a, b in bands[hdr_idx + 1 :]:
         raw_head = grid.text(grid.words_in(words, (head_x0, a, head_x1, b)))
-        col = _canonical_head(raw_head)
-        if not col or col in seen_heads:
-            continue
+        col = _canonical_head(raw_head) or unrecognized(raw_head)
         row = grid.in_band(words, a, b)
         row_vals = [(u, _int_value(row, (x0, a, x1, b))) for u, (x0, x1) in unit_cols]
         if not any(v is not None for _, v in row_vals):
             continue
-        seen_heads.add(col)
         for unit, val in row_vals:
             yield {
                 "table": "district_review",
@@ -255,9 +253,8 @@ def _parse_major_heads(table: grid.Table, words: list[Word], page_no: int) -> It
             if u_span is None and ("dist" in low or "unit" in low):
                 u_span = (c[0], c[2])
                 continue
-            col = _canonical_head(txt)
-            if col:
-                parsed.append((col, (c[0], c[2])))
+            if u_span is not None:
+                parsed.append((_canonical_head(txt) or unrecognized(txt), (c[0], c[2])))
         if u_span is not None and len(parsed) >= 12 and any(c == "murder" for c, _ in parsed):
             hdr_idx = idx
             head_cols = parsed
@@ -268,20 +265,18 @@ def _parse_major_heads(table: grid.Table, words: list[Word], page_no: int) -> It
         return
 
     ux0, ux1 = unit_span
-    seen_units: set[str] = set()
     for a, b in bands[hdr_idx + 1 :]:
         cy = (a + b) / 2
         ubox = table.at((ux0 + ux1) / 2, cy) or (ux0, a, ux1, b)
         raw_unit = grid.text(grid.words_in(words, ubox))
         unit = _canonical_unit(raw_unit)
-        if not unit or unit in seen_units:
+        if not unit:
             continue
         row = grid.in_band(words, a, b)
         row_vals = [(col, _int_value(row, (x0, a, x1, b))) for col, (x0, x1) in head_cols]
         # blank row, such as CID in Dec 2024
         if not any(v is not None for _, v in row_vals):
             continue
-        seen_units.add(unit)
         for col, val in row_vals:
             yield {
                 "table": "major_heads",

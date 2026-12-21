@@ -1,0 +1,4 @@
+fixture,source_url,archive_url,report_month,source_pages,note
+hp_head_wise_oct_2016.pdf,,https://citizenportal.hppolice.gov.in/citizen/downloadPropertyFile.htm?id=19,2016-10,1,Head-wise PDF inside a RAR archive.
+hp_head_wise_sep_2025.pdf,,https://citizenportal.hppolice.gov.in/citizen/downloadPropertyFile.htm?id=190,2025-09,1,Head-wise PDF inside a ZIP archive.
+hp_head_wise_oct_2026.pdf,https://citizenportal.hppolice.gov.in/citizen/downloadPropertyFile.htm?id=206,,2026-10,3,Head-wise page of the merged Crime Trends report.
