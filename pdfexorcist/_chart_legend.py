@@ -72,8 +72,8 @@ def _runs(px: Any, y0: float, y1: float) -> list[tuple[int, int, tuple]]:
     band = px[max(0, int(y0)) : int(y1) + 1]
     s = cv2.cvtColor(band.astype(np.uint8), cv2.COLOR_RGB2HSV)[..., 1]
     sat = s > 40  # finds the run; gray text is below
-    cols = np.flatnonzero(sat.any(axis=0))
-    if not len(cols):
+    cols = np.flatnonzero(sat.any(axis=0)).tolist()
+    if not cols:
         return []
     runs, start = [], None
     for a, b in zip(cols, [*cols[1:], 10**9], strict=True):

@@ -157,9 +157,10 @@ examples
     }
   });
 
-// the examples' recipes by their cards, then every other shipped recipe by its own name
+// the examples' recipes by their first cards, then every other shipped recipe by its own name
 Promise.all([examples, get('recipes.json').then((r) => r.json())]).then(([list, recipes]) => {
-  const named = new Map(list.filter((ex) => ex.recipe).map((ex) => [ex.recipe, `${ex.kicker}: ${ex.title}`]));
+  const named = new Map();
+  for (const ex of list) if (ex.recipe && !named.has(ex.recipe)) named.set(ex.recipe, `${ex.kicker}: ${ex.title}`);
   for (const [path, label] of named) $('recipe').append(el('option', { value: path }, label));
   for (const [path, name] of recipes) if (!named.has(path)) $('recipe').append(el('option', { value: path }, name));
 });

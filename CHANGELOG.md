@@ -13,6 +13,7 @@ workflow moves those entries into a dated section.
 
 - `grid.tables(pdf, filled=True)` also finds tables drawn as filled rectangles, without lines.
 - `grid.reconstruct_headers` joins the merged header cells above each column.
+- Website: five more National Health Profile and Rural Health Statistics examples.
 
 ### Fixed
 

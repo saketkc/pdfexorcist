@@ -336,11 +336,35 @@
     "recipe": "cbhi_nhp"
   },
   {
+    "id": "cbhi-nhp-2008",
+    "kicker": "CBHI | National Health Profile 2008 | Table 3.1.1.7",
+    "title": "Acute diarrhoeal disease by State and sex, 2007 and 2008",
+    "blurb": "Two years printed under one table number stay apart. The States add up to India; the 2007 rows whose male and female counts do not add up to the total are flagged.",
+    "pdf": "tests/fixtures/cbhi_nhp/nhp_2008_p18_p19.pdf",
+    "recipe": "cbhi_nhp"
+  },
+  {
     "id": "rhs-staff",
     "kicker": "MoHFW | Rural Health Statistics 2021-22",
     "title": "Health staff by State/UT",
     "blurb": "Required, sanctioned, in position, vacant and shortfall for each cadre in rural, urban and tribal areas, read through the drawn cells; wrapped State names stay one row.",
     "pdf": "tests/fixtures/rhs/rhs_2021-22_t12-17-76.pdf",
+    "recipe": "rhs"
+  },
+  {
+    "id": "rhs-doctors-2021",
+    "kicker": "MoHFW | Rural Health Statistics 2020-21 | Table 49",
+    "title": "Doctors at urban primary health centres by State/UT",
+    "blurb": "Required, sanctioned, in position, vacant and shortfall. Telangana prints a surplus mark for 28 vacant posts, and the check flags it.",
+    "pdf": "tests/fixtures/rhs/rhs_2020-21_t49.pdf",
+    "recipe": "rhs"
+  },
+  {
+    "id": "rhs-staff-2017",
+    "kicker": "MoHFW | Rural Health Statistics 2016-17 | Tables 15 and 28 A",
+    "title": "Nurse-midwives and medical officers by State/UT",
+    "blurb": "The older layout: footnote marks after State names are dropped, and one table prints only sanctioned and in position.",
+    "pdf": "tests/fixtures/rhs/rhs_2016-17_t15-28A.pdf",
     "recipe": "rhs"
   },
   {
@@ -413,6 +437,22 @@
     "title": "Dengue and H1N1 cases and deaths by State and year",
     "blurb": "Five years side by side, the last provisional; footnote marks glued to values are dropped and the States are checked against the India total.",
     "pdf": "tests/fixtures/nhp_multi_year/nhp_2021_p188_231.pdf",
+    "recipe": "nhp_multi_year"
+  },
+  {
+    "id": "nhp-dengue-2022",
+    "kicker": "CBHI | National Health Profile 2022 | Table 3.1.5",
+    "title": "Dengue cases and deaths by State, 2017 to 2021",
+    "blurb": "State names wrapped around the serial number stay one row, and the States are checked against the India total.",
+    "pdf": "tests/fixtures/nhp_multi_year/nhp_2022_p183.pdf",
+    "recipe": "nhp_multi_year"
+  },
+  {
+    "id": "nhp-kala-azar-2020",
+    "kicker": "CBHI | National Health Profile 2020 | Table 3.1.3",
+    "title": "Kala-azar cases and deaths by State, 2015 to 2019",
+    "blurb": "The \"(P)\" mark in a cell of its own still marks 2019 as provisional, and the States are checked against the India total.",
+    "pdf": "tests/fixtures/nhp_multi_year/nhp_2020_p173.pdf",
     "recipe": "nhp_multi_year"
   },
   {

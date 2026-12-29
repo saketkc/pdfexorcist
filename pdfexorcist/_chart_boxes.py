@@ -191,9 +191,9 @@ def _cut(block: Any, low: int) -> list[tuple[int, int, int, int]]:
     marker (December 2021 and 2022 labels sit on their line)."""
     import numpy as np
 
-    rows = np.flatnonzero(block.any(axis=1))
-    cols = np.flatnonzero(block.any(axis=0))
-    if not len(rows):
+    rows = np.flatnonzero(block.any(axis=1)).tolist()
+    cols = np.flatnonzero(block.any(axis=0)).tolist()
+    if not rows:
         return []
     r0, r1, c0, c1 = rows[0], rows[-1] + 1, cols[0], cols[-1] + 1
     block = block[r0:r1, c0:c1]
