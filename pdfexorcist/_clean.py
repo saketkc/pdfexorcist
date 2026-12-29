@@ -7,16 +7,18 @@ from ._fontmetrics import fix_font_metrics
 from ._glyphs import decode_type3
 from ._invisible import drop_invisible
 from ._orient import turn_scans
-from ._prepare import _pages, crop_pages, fit_page_boxes
+from ._prepare import _pages, crop_pages, fit_page_boxes, repair_page_tree
 from ._segments import merge_segments
 from ._slanted import drop_slanted
 from ._upright import upright_pages
 
 
 def clean_pdf(pdf: Path, out_dir: Path, decode_fonts: bool = True, fit_boxes: bool = True) -> Path:
-    """Redraw rules drawn in pieces whole, decode Type3 glyphs, repair oversized font metrics,
-    fit page boxes, turn sideways pages upright, drop slanted and invisible text, turn sideways
-    scans upright and level tilted ones; each step writes a copy under out_dir."""
+    """Rebuild a damaged page tree, redraw rules drawn in pieces whole, decode Type3 glyphs, repair
+    oversized font metrics, fit page boxes, turn sideways pages upright, drop slanted and invisible
+    text, turn sideways scans upright and level tilted ones; each step writes a copy under
+    out_dir."""
+    pdf = repair_page_tree(pdf, out_dir / "repaired")
     pdf = merge_segments(pdf, out_dir / "rules")
     if decode_fonts:
         pdf = decode_type3(pdf, out_dir / "decoded")

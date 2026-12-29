@@ -64,7 +64,7 @@ def _header(lines: list, start: int) -> tuple[int, list[str]] | None:
             for y, p in YEAR.findall(cell):
                 found.setdefault(y, x)
                 marked = marked or bool(p)
-        marked = marked or bool(re.search(r"prov|till|as\s+on", text, re.I))
+        marked = marked or bool(re.search(r"prov|till|as\s+on|\(\s*p\s*\)", text, re.I))
     return None
 
 
@@ -139,6 +139,8 @@ def _lines(lines: list) -> tuple[list[tuple[str, str, list]], bool]:
             continue
         if not name and rows and nxt is not None and nxt[1]:
             name = f"{rows[-1][1]} and {nxt[1]}"
+            if not nxt[2]:
+                nxt[1] = ""  # used up here
         if name:
             rows.append([sno, name, vals])
     return [tuple(r) for r in rows], ended
@@ -153,6 +155,10 @@ def _body(
     centres = _centres(rows, len(cols)) or centres
     out: list[dict] = []
     for sno, name, vals in rows:
+        if len(vals) == len(cols) + 1 and not sno and vals[0][1].isdigit():
+            # Wrapped name left only the serial number and values on the line, so _row
+            # treated the serial number as a leading value ("2 18 0 1 0 ...").
+            sno, vals = vals[0][1], vals[1:]
         if len(vals) > len(cols):
             continue
         placed = _place(vals, centres) if centres else {i: v for i, (_, v) in enumerate(vals)}

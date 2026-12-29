@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from cli_helpers import run
+from cli_helpers import need_ocr, run
 
 ROOT = Path(__file__).parent.parent
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -147,6 +147,7 @@ def test_cleaning(tmp_path):
 )
 def test_ocr_image(tmp_path):
     """Pin OCR agreement and values for cleaning.png."""
+    need_ocr(2, "chandra", "glmocr", "paddleocr")  # the others read a raised decimal point as "-"
     shutil.copy(FIXTURES / "synthetic/cleaning.png", tmp_path / "doc.png")
     out = tmp_path / "doc.csv"
     args = [

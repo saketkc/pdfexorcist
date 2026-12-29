@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from cli_helpers import run
+from cli_helpers import need_ocr, run
 from karnataka_dengue_scan import parse
 
 ROOT = Path(__file__).parent.parent
@@ -108,6 +108,7 @@ def test_chikungunya_others_and_report_date() -> None:
 @pytest.mark.usefixtures("wide_console")
 def test_scan_end_to_end(tmp_path: Path) -> None:
     """Pin the agreed share and rows checked by hand against the page image."""
+    need_ocr(2, "glmocr", "oxr", "indra", "doctr")  # the recipe's
     pdf = tmp_path / FIXTURE.name
     shutil.copy(FIXTURE, pdf)
     r = run(["extract", str(pdf), "--recipe", str(RECIPE), "--json", "-q"])

@@ -25,12 +25,18 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
 
+from ._grid_boxes import (
+    filled_tables,
+    reconstruct_headers,
+)
+from ._prepare import open_pdfplumber_safe
 from .cells import Box, _inside, token_boxes
 
 _PDF: ContextVar[Path | None] = ContextVar("pdfexorcist_grid_pdf", default=None)
 
 __all__ = ["SNAP", "Table", "Word", "bands", "current_pdf", "reading", "snap", "tables"]
 __all__ += ["by_line", "columns", "in_band", "row_cells", "text", "words", "words_in"]
+__all__ += ["filled_tables", "open_pdfplumber_safe", "reconstruct_headers"]
 
 SNAP = 2.5  # pt: drawn edges closer than this are one edge
 Word = tuple[str, Box]
@@ -134,41 +140,50 @@ def reading(pdf: Path) -> Iterator[Path]:
         _PDF.reset(token)
 
 
-def tables(pdf: Path | str) -> dict[int, list[Table]]:
-    """Every ruled table in pdf, by page number (from 1), read once per file."""
+def tables(pdf: Path | str, *, filled: bool = False) -> dict[int, list[Table]]:
+    """Every ruled table in pdf, by page number (from 1), read once per file.
+
+    With ``filled=True``, pages without stroked ruling lines are also scanned for
+    tiled filled-rectangle cell grids (e.g. NHP 2006–2012 and 2018).
+    """
     from .fetch import resolve_url
 
     p = resolve_url(pdf)
-    return _tables(str(p.resolve()), p.stat().st_mtime_ns)
+    return _tables(str(p.resolve()), p.stat().st_mtime_ns, filled)
 
 
 @lru_cache(maxsize=8)
-def _tables(path: str, _mtime: int) -> dict[int, list[Table]]:
-    import pdfplumber
-
+def _tables(path: str, _mtime: int, filled: bool = False) -> dict[int, list[Table]]:
     out: dict[int, list[Table]] = {}
-    with pdfplumber.open(path) as doc:
+    with open_pdfplumber_safe(path) as doc:
         for page_no, page in enumerate(doc.pages, start=1):
-            rules = _rules(page)
-            vertical = [r for r in rules if r["orientation"] == "v"]
-            horizontal = [r for r in rules if r["orientation"] == "h"]
-            if len(vertical) < 2 or len(horizontal) < 2:
-                continue  # no ruled table on the page (pdfplumber raises on fewer)
-            settings = {
-                "vertical_strategy": "explicit",
-                "horizontal_strategy": "explicit",
-                "explicit_vertical_lines": vertical,
-                "explicit_horizontal_lines": horizontal,
-            }
-            found = [
-                Table(cast(Box, tuple(t.bbox)), tuple(cast(Box, tuple(c)) for c in t.cells))
-                for t in page.find_tables(settings)
-                if 0 <= (t.bbox[0] + t.bbox[2]) / 2 <= page.width
-                and 0 <= (t.bbox[1] + t.bbox[3]) / 2 <= page.height
-            ]
+            found = _page_tables(page, filled=filled)
             if found:
                 out[page_no] = found
     return out
+
+
+def _page_tables(page: Any, *, filled: bool = False) -> list[Table]:
+    rules = _rules(page)
+    vertical = [r for r in rules if r["orientation"] == "v"]
+    horizontal = [r for r in rules if r["orientation"] == "h"]
+    found: list[Table] = []
+    if len(vertical) >= 2 and len(horizontal) >= 2:
+        settings = {
+            "vertical_strategy": "explicit",
+            "horizontal_strategy": "explicit",
+            "explicit_vertical_lines": vertical,
+            "explicit_horizontal_lines": horizontal,
+        }
+        found = [
+            Table(cast(Box, tuple(t.bbox)), tuple(cast(Box, tuple(c)) for c in t.cells))
+            for t in page.find_tables(settings)
+            if 0 <= (t.bbox[0] + t.bbox[2]) / 2 <= page.width
+            and 0 <= (t.bbox[1] + t.bbox[3]) / 2 <= page.height
+        ]
+    if not found and filled:
+        found = filled_tables(page)
+    return found
 
 
 RULE_PT = 2.0  # a filled rectangle thinner than this is a drawn rule, not a cell's shading

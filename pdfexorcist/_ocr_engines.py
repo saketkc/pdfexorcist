@@ -5,6 +5,7 @@ import logging
 import os
 import shutil
 import subprocess
+import threading
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -192,10 +193,15 @@ def _images(pdf: Path) -> Iterator[tuple]:
 
 
 class Worker:
-    """A subprocess answering each length-prefixed PNG with one JSON line; started on first use."""
+    """A subprocess answering each length-prefixed PNG with one JSON line; started on first use.
 
-    def __init__(self, cmd: list[str]) -> None:
+    timeout: seconds for one image; a worker that takes longer is restarted once, then
+    ask() raises TimeoutError.
+    """
+
+    def __init__(self, cmd: list[str], timeout: float | None = None) -> None:
         self.cmd = cmd
+        self.timeout = timeout
         self.proc: Any = None
         self.log: Any = None
 
@@ -211,6 +217,13 @@ class Worker:
 
     def ask(self, img: Any) -> Any:
         """The worker's answer for one image; raise with its log if it died."""
+        try:
+            return self._ask(img)
+        except TimeoutError as e:
+            logger.warning("%s; restarting it", e)
+            return self._ask(img)
+
+    def _ask(self, img: Any) -> Any:
         import io
         import json
         import tempfile
@@ -222,13 +235,30 @@ class Worker:
             )
         png = io.BytesIO()
         img.save(png, format="PNG")
+        hung = threading.Event()
+
+        def stop(proc: Any = self.proc) -> None:
+            hung.set()
+            proc.kill()  # ends the write or read below
+
+        timer = threading.Timer(self.timeout, stop) if self.timeout else None
+        if timer:
+            timer.start()
         try:
             self.proc.stdin.write(len(png.getbuffer()).to_bytes(4, "big"))
             self.proc.stdin.write(png.getbuffer())
             self.proc.stdin.flush()
             answer = self.proc.stdout.readline()
-        except BrokenPipeError:  # it died while loading
+        except BrokenPipeError:  # it died while loading, or was stopped
             answer = b""
+        finally:
+            if timer:
+                timer.cancel()
+        if hung.is_set():
+            self.close()
+            if not answer.endswith(b"\n"):
+                raise TimeoutError(f"OCR worker gave no answer in {self.timeout:g} s")
+            return json.loads(answer)
         if not answer:
             self.proc.wait()
             err = self._failed()
@@ -250,13 +280,14 @@ class Worker:
 
 
 @register("ocrmac", default=False)
-def ocrmac_(pdf: Path, tries: int = 3) -> Iterator[Page]:
+def ocrmac_(pdf: Path, tries: int = 3, timeout: float = 60.0) -> Iterator[Page]:
     """Run Apple Vision OCR through ocrmac; tries: readings of a page that comes back empty."""
     import sys
 
     import ocrmac  # noqa: F401  # ImportError here, so extract() skips the engine
 
-    with Worker([sys.executable, "-m", "pdfexorcist._vision_worker", str(tries)]) as worker:
+    cmd = [sys.executable, "-m", "pdfexorcist._vision_worker", str(tries)]
+    with Worker(cmd, timeout=timeout) as worker:
         for i, img, scale in _images(pdf):
             w, h = img.width * scale, img.height * scale
             words = []

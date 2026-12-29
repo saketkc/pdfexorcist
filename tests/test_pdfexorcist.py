@@ -570,6 +570,34 @@ def test_vision_back_to_accurate(monkeypatch):
     assert calls == ["accurate"] * 3 + ["fast", "accurate"]
 
 
+@pytest.mark.skipif(sys.platform == "emscripten", reason="no subprocesses in the browser")
+@pytest.mark.parametrize("hangs", ["before reading", "before answering"])
+def test_worker_that_hangs_is_restarted_once(tmp_path, hangs):
+    """Pin the timeout over sending the image and reading the answer, and the single retry."""
+    import time
+
+    from PIL import Image
+
+    from pdfexorcist._ocr_engines import Worker
+
+    def cmd(times: int) -> list[str]:
+        """A worker that hangs the first `times` times it is started."""
+        log = tmp_path / f"starts{times}"
+        hang = f"open({str(log)!r}, 'a').write('x'); n = len(open({str(log)!r}).read())\n"
+        hang += f"if n <= {times}: time.sleep(30)\n"
+        read = "i = sys.stdin.buffer; i.read(int.from_bytes(i.read(4), 'big'))\n"
+        steps = hang + read if hangs == "before reading" else read + hang
+        return [sys.executable, "-c", f"import sys, time\n{steps}print('[\"ok\"]', flush=True)"]
+
+    img = Image.effect_noise((600, 600), 90)  # a PNG larger than a pipe holds
+    t0 = time.monotonic()
+    with Worker(cmd(1), timeout=2) as worker:
+        assert worker.ask(img) == ["ok"]
+    with Worker(cmd(2), timeout=1) as worker, pytest.raises(TimeoutError):
+        worker.ask(img)
+    assert time.monotonic() - t0 < 20
+
+
 def test_html_rows_rowspan_keeps_columns() -> None:
     # OXR, 2018 AMRSN Table 6.2: "AMA" spans three heading rows; "Total" is the first value column
     from pdfexorcist._vlm_engines import _HtmlRows

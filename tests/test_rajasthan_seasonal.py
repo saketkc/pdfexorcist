@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from cli_helpers import run
+from cli_helpers import need_ocr, run
 from rajasthan_seasonal import _diseases, parse
 
 ROOT = Path(__file__).parent.parent
@@ -112,6 +112,7 @@ def test_scan_lines_three_diseases() -> None:
 )
 def test_scan_end_to_end(tmp_path: Path) -> None:
     """Every district count agreed; the rows add up to the printed Total (checked by eye)."""
+    need_ocr(2, "glmocr", "oxr", "indra", "doctr")  # the recipe's
     pdf = tmp_path / SCAN.name
     shutil.copy(SCAN, pdf)
     r = run(["extract", str(pdf), "--recipe", str(SCAN_RECIPE), "--json", "-q"])

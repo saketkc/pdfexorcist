@@ -180,10 +180,14 @@ def pymupdf_(pdf: Path) -> Iterator[Page]:
                 page.get_text("words", textpage=tp), page.get_text("rawdict", textpage=tp)
             )
             shift = pymupdf_shift(page)
-            turn = page.rotation_matrix  # words come unrotated
             move = pymupdf.Rect(shift, shift)
-            rects = [((pymupdf.Rect(w[:4]) + move) * turn, w[4]) for w in words]
-            yield i, group_words([(r.x0, r.x1, r.y1, t, r.y0) for r, t in rects])
+            media = tuple(page.mediabox)
+            out = []
+            for w in words:  # they come unrotated
+                r = (pymupdf.Rect(w[:4]) + move) * pymupdf.Identity  # rounded as MuPDF's floats
+                x0, y0, x1, y1 = _displayed(r.x0, r.y0, r.x1, r.y1, page.rotation, media)
+                out.append((x0, x1, y1, w[4], y0))
+            yield i, group_words(out)
 
 
 def pymupdf_shift(page: Any) -> Any:

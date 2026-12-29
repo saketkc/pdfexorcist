@@ -194,3 +194,147 @@ def test_tight_rows_with_glyph_strokes_not_collapsed(tmp_path: Path) -> None:
     assert 1 in found and len(found[1]) == 1
     assert len(grid.bands(found[1][0])) == 11
     assert len(found[1][0].cells) == 30
+
+
+def test_filled_rect_cell_grid_opt_in_only(tmp_path: Path) -> None:
+    """Unstroked filled cell rectangles are ignored by default and detected with filled=True."""
+    pdf = tmp_path / "filled_grid.pdf"
+    xs = [40.0, 120.0, 220.0, 320.0]
+    ys = [80.0, 100.0, 120.0, 140.0]
+    with pymupdf.open() as doc:
+        page = doc.new_page(width=400, height=240)
+        shape = page.new_shape()
+        # Outer background wrapper enclosing all cells (must be filtered out)
+        shape.draw_rect(pymupdf.Rect(36.0, 76.0, 324.0, 144.0))
+        shape.finish(fill=(0.95, 0.95, 0.95), color=None)
+        for r in range(len(ys) - 1):
+            for c in range(len(xs) - 1):
+                shape.draw_rect(
+                    pymupdf.Rect(xs[c] + 1.0, ys[r] + 1.0, xs[c + 1] - 1.0, ys[r + 1] - 1.0)
+                )
+        shape.finish(fill=(0.8, 0.9, 0.7), color=None)
+        shape.commit()
+        doc.save(pdf)
+    assert grid.tables(pdf) == {}
+    found = grid.tables(pdf, filled=True)
+    assert 1 in found and len(found[1]) == 1
+    assert len(found[1][0].cells) == 9
+    assert len(grid.bands(found[1][0])) == 4
+
+
+def test_reconstruct_headers_merged_banner_and_span() -> None:
+    """reconstruct_headers extracts full-width banner and multi-row column stacks."""
+    tbl = grid.Table(
+        bbox=(0.0, 0.0, 300.0, 80.0),
+        cells=(
+            (0.0, 0.0, 300.0, 20.0),
+            (0.0, 20.0, 100.0, 60.0),
+            (100.0, 20.0, 300.0, 40.0),
+            (100.0, 40.0, 200.0, 60.0),
+            (200.0, 40.0, 300.0, 60.0),
+            (0.0, 60.0, 100.0, 80.0),
+            (100.0, 60.0, 200.0, 80.0),
+            (200.0, 60.0, 300.0, 80.0),
+        ),
+    )
+    cell_map = {
+        (0, 0): "Table 1.1 Demo",
+        (1, 0): "State",
+        (1, 1): "2022",
+        (2, 0): "State",
+        (2, 1): "Cases",
+        (2, 2): "Deaths",
+    }
+    title, cols = grid.reconstruct_headers(tbl, cell_map, data_start=3)
+    assert title == "Table 1.1 Demo"
+    assert cols == ["State", "2022 - Cases", "2022 - Deaths"]
+
+
+def test_open_pdfplumber_safe_falls_back_on_pdfminer_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """If pdfplumber raises PdfminerException, open_pdfplumber_safe rebuilds via PyMuPDF."""
+    import pdfplumber
+    from pdfplumber.utils.exceptions import PdfminerException
+
+    pdf = tmp_path / "ok.pdf"
+    with pymupdf.open() as doc:
+        doc.new_page(width=200, height=200)
+        doc.save(pdf)
+
+    real_open = pdfplumber.open
+    calls = 0
+
+    def flaky_open(path: str, *args: object, **kwargs: object) -> object:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise PdfminerException("Invalid octal")
+        return real_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(pdfplumber, "open", flaky_open)
+    with grid.open_pdfplumber_safe(str(pdf)) as doc:
+        assert len(doc.pages) == 1
+    assert calls == 2
+
+
+@pytest.mark.parametrize("inherited", [False, True])
+@pytest.mark.parametrize("rotate", [0, 90, 180, 270])
+@pytest.mark.parametrize("crop", [None, (54, 90, 590, 770)])
+@pytest.mark.parametrize("origin", [(0, 0), (30, 50)])
+def test_text_engines_share_one_page_frame(tmp_path: Path, origin, crop, rotate, inherited) -> None:
+    """Page boxes, their origin, inheritance and /Rotate move a word alike in every engine."""
+    from pdfexorcist import extractors
+
+    pdf = tmp_path / "boxes.pdf"
+    ox, oy = origin
+    with pymupdf.open() as doc:
+        page = doc.new_page(width=600, height=800)
+        page.insert_text((200, 250), "Hello42", fontsize=12)
+        xref = page.get_contents()[0]
+        doc.update_stream(xref, b"q 1 0 0 1 %d %d cm\n" % origin + doc.xref_stream(xref) + b"\nQ")
+        holder = int(doc.xref_get_key(page.xref, "Parent")[1].split()[0])
+        doc.xref_set_key(page.xref, "MediaBox", "null")
+        doc.xref_set_key(
+            holder if inherited else page.xref, "MediaBox", f"[{ox} {oy} {ox + 600} {oy + 800}]"
+        )
+        if crop:
+            doc.xref_set_key(page.xref, "CropBox", "[{} {} {} {}]".format(*crop))
+        doc.xref_set_key(page.xref, "Rotate", str(rotate))
+        doc.save(pdf)
+
+    at = {}
+    for engine in ("pdfplumber", "pymupdf", "pdfium"):
+        [(_, lines)] = extractors.EXTRACTORS[engine](pdf)
+        [(_, _, (x0, top, x1, bottom))] = grid_tokens(lines)
+        at[engine] = ((x0 + x1) / 2, (top + bottom) / 2)
+    # engines take a glyph's height from different font metrics, so centres differ a little
+    assert at["pymupdf"] == pytest.approx(at["pdfplumber"], abs=5)
+    assert at["pdfium"] == pytest.approx(at["pdfplumber"], abs=5)
+
+
+def grid_tokens(lines) -> list:
+    from pdfexorcist.cells import token_boxes
+
+    return [cell for line in lines for cell in token_boxes(line)]
+
+
+def test_damaged_page_tree_is_repaired_for_every_engine(tmp_path: Path) -> None:
+    """A dangling /Kids entry stops pdfminer; the cleaned copy reads in pdfplumber too."""
+    from pdfplumber.utils.exceptions import PdfminerException
+
+    from pdfexorcist import extractors
+    from pdfexorcist._clean import clean_pdf
+
+    pdf = tmp_path / "damaged.pdf"
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((100, 150), "42")
+        tree = int(doc.xref_get_key(page.xref, "Parent")[1].split()[0])
+        doc.xref_set_key(tree, "Kids", f"[{page.xref} 0 R 7]")
+        doc.save(pdf)
+    with pytest.raises(PdfminerException):
+        list(extractors.EXTRACTORS["pdfplumber"](pdf))
+    fixed = clean_pdf(pdf, tmp_path / "out")
+    [(_, lines)] = extractors.EXTRACTORS["pdfplumber"](fixed)
+    assert [t for _, t, _ in grid_tokens(lines)] == ["42"]

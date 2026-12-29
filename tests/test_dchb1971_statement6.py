@@ -11,7 +11,7 @@ from types import ModuleType
 
 import pandas as pd
 import pytest
-from cli_helpers import run
+from cli_helpers import need_ocr, run
 
 from pdfexorcist.cells import BoxCell
 
@@ -90,6 +90,7 @@ def test_a_row_sending_the_reader_elsewhere_is_marked() -> None:
     not os.environ.get("PDFEXORCIST_OCR_TESTS"), reason="slow OCR test; set PDFEXORCIST_OCR_TESTS=1"
 )
 def test_verified_cells_match_a_hand_transcription(tmp_path: Path) -> None:
+    need_ocr(4, "tesseract", "ocrmac", "doctr", "indra")
     with (FIXTURES / "truth.csv").open(newline="") as f:
         truth = list(csv.DictReader(f))
     verified = wrong = printed = 0

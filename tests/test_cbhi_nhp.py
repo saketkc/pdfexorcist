@@ -18,6 +18,7 @@ RECIPE = ROOT / "pdfexorcist" / "recipes" / "cbhi_nhp" / "recipe.toml"
 MANIFEST = list(csv.DictReader((FIXTURES / "manifest.csv").open(encoding="utf-8")))
 COLS = ["Male Cases", "Male Deaths", "Female Cases", "Female Deaths", "Total Cases", "Total Deaths"]
 RABIES = "nhp_2023_p130_p148.pdf"
+SAME_TABLE_TWO_YEARS = "nhp_2008_p18_p19.pdf"
 
 pytestmark = pytest.mark.usefixtures("wide_console")
 
@@ -112,8 +113,9 @@ def test_a_wrong_total_is_flagged(results) -> None:
     t = results["nhp_2019_p154.pdf"][2]
     cells = (
         t[COLS]
+        .assign(year=t["year"])
         .reset_index()
-        .melt(id_vars=["table", "state"], var_name="col", value_name="value")
+        .melt(id_vars=["table", "year", "state"], var_name="col", value_name="value")
         .assign(page=1)
     )
     assert (validate(cells, load(RECIPE).check_functions()).failed == "").all()
@@ -123,3 +125,17 @@ def test_a_wrong_total_is_flagged(results) -> None:
     bad = out[out.failed != ""]
     assert set(bad[bad.state != "Goa"].col) == {"Male Cases"}
     assert set(bad[bad.state == "Goa"].col) == {"Male Cases", "Female Cases", "Total Cases"}
+
+
+def test_same_table_number_different_years(tmp_path: Path) -> None:
+    """NHP 2008 prints 2007 and 2008 as table 3.1.1.7; keying by year avoids collisions."""
+    pdf = tmp_path / SAME_TABLE_TWO_YEARS
+    shutil.copy(FIXTURES / SAME_TABLE_TWO_YEARS, pdf)
+    r = run(["extract", str(pdf), "--recipe", str(RECIPE), "--json", "-q"])
+    s = json.loads(r.stdout)
+    assert s["cells"]["unresolved"] == 0
+    df = pd.read_csv(pdf.with_suffix(".csv"), dtype=str, keep_default_na=False)
+    assert set(df["year"]) == {"2007", "2008"}
+    ap = df[df["state"] == "Andhra Pradesh"].set_index("year")
+    assert ap.loc["2007", "Male Cases"] == "762393"
+    assert ap.loc["2008", "Male Cases"] == "885566"

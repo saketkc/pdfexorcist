@@ -1,5 +1,6 @@
 """Copies of a PDF prepared for the engines: page slices, images, grown page boxes."""
 
+import io
 import logging
 from collections.abc import Iterable, Sequence
 from pathlib import Path
@@ -14,6 +15,39 @@ def save_copy(doc: Any, out_dir: Path, name: str) -> Path:
     path = Path(out_dir) / name
     doc.save(path, no_new_id=True)
     return path
+
+
+def open_pdfplumber_safe(path: str) -> Any:
+    """Open path with pdfplumber, rebuilt in memory by PyMuPDF if pdfminer cannot read its pages.
+
+    Some published PDFs (e.g. NHP 2015) have malformed strings or dangling /Pages kids that
+    stop pdfminer; PyMuPDF opens every page.
+    """
+    import pdfplumber
+    from pdfplumber.utils.exceptions import PdfminerException
+
+    try:
+        doc = pdfplumber.open(path)
+        _ = doc.pages  # reads the page tree now
+    except (PdfminerException, AssertionError, TypeError, AttributeError):
+        import pymupdf
+
+        with pymupdf.open(path) as src, pymupdf.open() as out:
+            out.insert_pdf(src)
+            doc = pdfplumber.open(io.BytesIO(out.tobytes(garbage=3, deflate=True, no_new_id=True)))
+    return doc
+
+
+def repair_page_tree(pdf: Path, out_dir: Path) -> Path:
+    """Copy of pdf with its page tree rebuilt when pdfminer cannot read it, or pdf itself."""
+    with open_pdfplumber_safe(str(pdf)) as doc:
+        if not isinstance(doc.stream, io.BytesIO):
+            return pdf
+        logger.info("page tree damaged; rebuilt")
+        Path(out_dir).mkdir(parents=True, exist_ok=True)
+        path = Path(out_dir) / Path(pdf).name
+        path.write_bytes(doc.stream.getvalue())
+        return path
 
 
 def replace_pages(pdf: Path, doc: Any, copies: dict[int, Any], out_dir: Path) -> Path:

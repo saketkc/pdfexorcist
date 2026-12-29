@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from bmc_lake_report import BLOCKS, CURRENT, KEY, LAKES, TOTALS, parse
+from cli_helpers import need_ocr
 
 from pdfexorcist import extract
 
@@ -112,6 +113,7 @@ def _installed() -> list:
 def test_ocr_values(date):
     """Pin OCR values, current-year coverage, and title-date exclusion."""
     engines = _installed()
+    need_ocr(2, *ENGINES)
     need = max(2, len(engines) // 2 + 1)  # strict majority: 3 of 4, 2 of 3, 2 of 2
     res = extract(
         FIXTURES / f"{date}.jpg",

@@ -7,11 +7,10 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from cli_helpers import make_pdf, run
+from cli_helpers import make_pdf, need_ocr, run
 
 import pdfexorcist._wizard as wizard
 from pdfexorcist import pages_matching, parse_pages
-from pdfexorcist.doctor import installed_ocr
 from pdfexorcist.recipe import RecipeError, load, loads, parse_rule
 
 ROOT = Path(__file__).parent.parent
@@ -344,8 +343,7 @@ def test_photo_parser():
     reason="slow OCR test; set PDFEXORCIST_OCR_TESTS=1",
 )
 def test_example_photo_recipe_with_ocr(tmp_path, monkeypatch):
-    if len([e for e in installed_ocr() if e != "tesseract"]) < 2:
-        pytest.skip("needs two OCR engines")
+    need_ocr(2, "chandra", "glmocr", "paddleocr", "ocrmac")  # the recipe's
     monkeypatch.chdir(tmp_path)
     shutil.copy(FIXTURES / "bmc" / "2026-09-28.jpg", "lake.jpg")
     r = run(

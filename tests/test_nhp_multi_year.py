@@ -47,3 +47,16 @@ def test_values(results) -> None:
     assert len(aes) == 38  # rows on both pages
     assert aes.loc["Assam", "2021 (Prov.) Cases"] == "488"
     assert aes.loc["India", "2021 (Prov.) Deaths"] == "216"
+
+
+def test_separate_prov_token_and_wrapped_serial(tmp_path: Path) -> None:
+    """NHP 2020 puts '(P)' in its own cell; NHP 2022 wraps names around the serial number."""
+    _, t20 = _extract(tmp_path, "nhp_2020_p173.pdf")
+    assert "2019 (Prov.) Cases" in t20.columns
+    assert t20.loc[("Kala-azar", "India"), "2019 (Prov.) Cases"] == "2946"
+
+    _, t22 = _extract(tmp_path, "nhp_2022_p183.pdf")
+    d = t22.loc["Dengue"]
+    assert d.loc["Arunachal Pradesh", "2017 Cases"] == "18"
+    assert d.loc["Himachal Pradesh", "2017 Cases"] == "452"
+    assert d.loc["India", "2021 (Prov.) Cases"] == "188366"

@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from adsi_state_table import KEY, adsi_checks, make_parser, row_key
+from cli_helpers import need_ocr
 
 from pdfexorcist import extract
 from pdfexorcist.doctor import status
@@ -109,6 +110,7 @@ def _installed() -> list:
 def test_scan_tally(m: dict) -> None:
     """Pin OCR tally, named corrections, and scan coverage."""
     engines = _installed()
+    need_ocr(3, *OCR_ENGINES)
     need = max(2, len(engines) // 2 + 1)  # 3 of 5, 3 of 4, 2 of 3
     res = extract(
         FIXTURES / m["fixture"],

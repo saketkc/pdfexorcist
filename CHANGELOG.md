@@ -9,6 +9,19 @@ workflow moves those entries into a dated section.
 
 ## [Unreleased]
 
+### Added
+
+- `grid.tables(pdf, filled=True)` also finds tables drawn as filled rectangles, without lines.
+- `grid.reconstruct_headers` joins the merged header cells above each column.
+
+### Fixed
+
+- `pdfium` and `pymupdf` place words where `pdfplumber` does on cropped, rotated or offset pages.
+- PDFs with a damaged page tree are repaired first. 
+- `ocrmac` restarts and retries once when a page takes over 60 s, instead of hanging.
+- `cbhi_nhp` keeps two years of the same table apart.
+- `nhp_multi_year` reads a separate "(P)" mark and State names wrapped around the serial number.
+
 ## [0.7.0] - 2026-12-21
 
 ### Added

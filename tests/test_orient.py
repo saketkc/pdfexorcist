@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pymupdf
 import pytest
-from cli_helpers import run
+from cli_helpers import need_ocr, run
 
 from pdfexorcist import _orient
 from pdfexorcist._clean import clean_pdf
@@ -106,6 +106,7 @@ def test_turned_page_pictures_cover_the_page(tmp_path: Path) -> None:
 @pytest.mark.usefixtures("wide_console")
 def test_sideways_scan_end_to_end(tmp_path: Path) -> None:
     """Every engine reads the turned page; the Dengue total is the printed one."""
+    need_ocr(2, "glmocr", "oxr", "indra", "doctr")  # the recipe's
     pdf = tmp_path / SIDEWAYS.name
     shutil.copy(SIDEWAYS, pdf)
     r = run(["extract", str(pdf), "--recipe", str(RECIPE), "--json", "-q"])

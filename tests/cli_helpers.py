@@ -8,9 +8,11 @@ from typing import Any
 
 import pandas as pd
 import pymupdf
+import pytest
 from typer.testing import CliRunner, Result
 
 from pdfexorcist.cli import app
+from pdfexorcist.doctor import installed_ocr
 
 runner = CliRunner()
 
@@ -19,6 +21,13 @@ STATES = [
     ("Goa", "12", "3", "4.5"),
     ("Total", "1,032", "10", "12.5"),
 ]
+
+
+def need_ocr(n: int, *engines: str) -> None:
+    """Skip the test unless n of the OCR engines it was measured with are installed."""
+    here = set(engines) & set(installed_ocr())
+    if len(here) < n:
+        pytest.skip(f"needs {n} of {', '.join(engines)}; installed: {', '.join(here) or 'none'}")
 
 
 def make_pdf(path: Path, pages: Sequence[Sequence[tuple]], titles: Sequence[str] = ()) -> Path:

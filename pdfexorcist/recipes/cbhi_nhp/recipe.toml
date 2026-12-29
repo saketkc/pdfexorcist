@@ -25,26 +25,26 @@ ocr = false
 [parser]
 type = "custom"
 function = "cbhi_nhp.py:parse"
-key = ["table", "state", "col"]
+key = ["table", "year", "state", "col"]
 
 # the States and UTs add up to India, in each column
 [[checks]]
 column = "state"
 rule = "India = rest"
-by = ["table", "col"]
+by = ["table", "year", "col"]
 name = "States/UTs add up to India"
 
 # male and female add up to the total, in each row
 [[checks]]
 column = "col"
 rule = "Total Cases = Male Cases + Female Cases"
-by = ["table", "state"]
+by = ["table", "year", "state"]
 name = "Male + Female = Total cases"
 
 [[checks]]
 column = "col"
 rule = "Total Deaths = Male Deaths + Female Deaths"
-by = ["table", "state"]
+by = ["table", "year", "state"]
 name = "Male + Female = Total deaths"
 
 [output]

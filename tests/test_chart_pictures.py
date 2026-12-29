@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from cli_helpers import run
+from cli_helpers import need_ocr, run
 
 from pdfexorcist._chart_image import match
 from pdfexorcist._chart_ocr import _slots, _tokens
@@ -128,6 +128,7 @@ def test_recipe_checks_fail_the_run(tmp_path: Path) -> None:
 @pytest.mark.skipif(not os.environ.get("PDFEXORCIST_OCR_TESTS"), reason="slow OCR test")
 def test_pictures_with_ocr(tmp_path: Path) -> None:
     """Graph 1 against the eye: right, unresolved, or flagged off its line; never silently wrong."""
+    need_ocr(3, "ocrmac", "tesseract", "indra")
     out = tmp_path / "c.csv"
     r = run(["charts", str(PICTURES), "--recipe", "ncvbdc_charts", "-o", str(out), "--json"])
     assert r.exit_code in (0, 1), r.output
