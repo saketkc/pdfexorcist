@@ -9,6 +9,8 @@ workflow moves those entries into a dated section.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-29
+
 ### Added
 
 - `grid.tables(pdf, filled=True)` also finds tables drawn as filled rectangles, without lines.
@@ -249,7 +251,8 @@ Initial release:
 - pdfexorcist also runs in the browser (`web/`) with pyodide at <https://pdfexorcist.in/>
 - pdfexorcist is a new package for extracting tables from pdfs (text and scanned)
 
-[Unreleased]: https://github.com/saketkc/pdfexorcist/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/saketkc/pdfexorcist/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/saketkc/pdfexorcist/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/saketkc/pdfexorcist/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/saketkc/pdfexorcist/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/saketkc/pdfexorcist/compare/v0.4.0...v0.5.0
